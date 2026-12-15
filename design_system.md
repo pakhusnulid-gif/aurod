@@ -98,7 +98,7 @@ Tampilan baca Al-Qur'an per halaman meniru mushaf cetak 15 baris dan perilaku NU
 
 ### 6.1 Layout Full-Bleed
 - **Tanpa bingkai kartu:** mode mushaf tidak memakai border emas/radius/shadow (mode cadangan teks-mengalir tetap berbingkai).
-- **Padding horizontal total ±16dp** (konten `8` + frame `8` di layar <480dp) agar teks mendekati tepi layar; padding vertikal frame & badan halaman `4dp`.
+- **Padding horizontal total ±12dp** (konten `6` + frame `6` di layar <480dp) agar teks mendekati tepi layar; padding vertikal frame & badan halaman `4dp`.
 - **Header halaman di Navbar:** judul `Halaman {n}` dengan subtitle `{Juz} · {Nama Surah}` (`14px`, bold) — bukan baris terpisah di dalam halaman.
 
 ### 6.2 Huruf Otomatis Pas Layar (Bukan Setting Pengguna)
