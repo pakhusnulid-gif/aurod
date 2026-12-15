@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, useWindowDimensions } from 'react-native';
 import type { MushafLine, MushafWord } from '@/constants/quran';
 import { getSurahArabicName } from '@/utils/quranHelpers';
 import { AyahMarker } from '@/components/AyahMarker';
+import { MUSHAF_JUZ_DENOMINATORS } from '@/constants/quran/mushafDenominators';
 
 const BISMILLAH = 'بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيْمِ';
 const DIACRITICS_RE = /[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g;
@@ -78,6 +79,8 @@ function estimateLineUnits(words: MushafWord[]): number {
 interface MushafPageViewProps {
   /** Nomor halaman (untuk perlakuan khusus halaman 1 & 2 yang rata tengah). */
   pageNumber?: number;
+  /** Nomor juz halaman ini — ukuran huruf seragam per-juz dari denominator. */
+  juz?: number;
   /** Baris-baris halaman (indeks 0 = baris pertama). */
   lines: MushafLine[];
   /** Nomor ayat yang ditandai pembaca. */
@@ -105,6 +108,7 @@ interface MushafPageViewProps {
  */
 export function MushafPageView({
   pageNumber,
+  juz,
   lines,
   isBookmarked,
   onSelectAyah,
@@ -203,7 +207,29 @@ export function MushafPageView({
     setFitInfo(null);
   }, [lines, availableWidth]);
 
+  // Ukuran huruf SERAGAM per-Juz dari denominator shaped-width (tabel di
+  // constants/quran/mushafDenominators.ts): semua halaman dalam satu juz
+  // memakai font size yang sama pada lebar layar yang sama — tidak lagi
+  // berubah-ubah tiap halaman seperti fit per-halaman sebelumnya.
+  // Pengukuran kata di bawah kini hanya dipakai untuk sisa ruang kashida.
+  const juzDenominator = useMemo(() => {
+    if (!juz) return undefined;
+    const byFont = MUSHAF_JUZ_DENOMINATORS[juz];
+    if (!byFont) return undefined;
+    if (fontFamily.includes('UthmanicHafs')) return byFont.uthmanic;
+    if (fontFamily.includes('LPMQ')) return byFont.lpmq;
+    if (fontFamily.includes('Scheherazade')) return byFont.scheherazade;
+    if (fontFamily.includes('Amiri')) return byFont.amiri;
+    return undefined;
+  }, [juz, fontFamily]);
+
   const effectiveFontSize = useMemo(() => {
+    if (juzDenominator) {
+      let fit = Math.floor((availableWidth * 0.94) / juzDenominator);
+      if (heightFitFont != null) fit = Math.min(fit, heightFitFont);
+      else if (!availableHeight) fit = Math.min(fit, fontSize);
+      return Math.max(12, fit);
+    }
     if (!fitInfo) return baseFontSize;
     const scale = fitInfo.lineSums.length
       ? availableWidth / Math.max(1, Math.max(...fitInfo.lineSums))
@@ -212,7 +238,15 @@ export function MushafPageView({
     const capped =
       heightFitFont != null ? Math.min(scaled, heightFitFont) : scaled;
     return Math.max(12, capped);
-  }, [fitInfo, baseFontSize, availableWidth, heightFitFont]);
+  }, [
+    juzDenominator,
+    fitInfo,
+    baseFontSize,
+    availableWidth,
+    heightFitFont,
+    availableHeight,
+    fontSize,
+  ]);
 
   const effectiveLineHeight = Math.round(effectiveFontSize * lineHeightRatio);
   // Satu medali rosette untuk nomor ayat — lebih besar dari glyph ﴿ ﴾ lama.
@@ -236,7 +270,7 @@ export function MushafPageView({
         ? sumWords + baseWordGap * (words.length - 1)
         : sumWords;
     });
-    setFitInfo({ baseFont: baseFontSize, lineSums });
+    setFitInfo({ baseFont: effectiveFontSize, lineSums });
   };
 
   // Long-press manual via timer onPressIn: onLongPress bawaan tidak andal di

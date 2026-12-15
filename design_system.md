@@ -103,7 +103,7 @@ Tampilan baca Al-Qur'an per halaman meniru mushaf cetak 15 baris dan perilaku NU
 
 ### 6.2 Huruf Otomatis Pas Layar (Bukan Setting Pengguna)
 - Slider ukuran huruf **dimatikan** saat mode Per Halaman aktif (label menjadi "Otomatis") di Pengaturan Bacaan.
-- Ukuran huruf efektif = `min(fitLebarTerukur, fitTinggi)`: lebar kata diukur nyata sekali per halaman/Juz lalu baris terpadat **diskalakan tepat selebar layar** (lantai `12px`), dibatasi fit-tinggi agar 15 baris muat satu layar tanpa scroll. Rasio `lineHeight = 2.1x`.
+- Ukuran huruf **seragam per-Juz**: `min(lebarTersedia * 0.94 / denominatorJuzFont, fitTinggi)` dengan denominator = lebar shaped (HarfBuzz) baris terpadat se-Juz per font Arab (`constants/quran/mushafDenominators.ts`, lantai `12px`). Semua halaman dalam satu juz memakai ukuran huruf yang sama pada lebar layar yang sama — tidak berubah per halaman. Pengukuran lebar kata di layar hanya dipakai untuk menghitung sisa ruang kashida.
 - **Kashida dari data:** posisi tatweel (ـ) tertanam di data dari teks uthmani Quran.com (posisi cetak Madinah, dipindahkan ke teks Kemenag saat build). Renderer hanya **memperpanjang tatweel yang sudah ada** di titik-titik itu proporsional terhadap sisa ruang baris (batas aman `70%` sisa, maks `35%` lebar baris, maks +4 tatweel per titik) — tidak menebak titik baru.
 - **Justifikasi:** semua baris rata kanan-kiri penuh (kashida + space-between secukupnya). **Hanya baris terakhir halaman** yang boleh pendek alami rata kanan. Baris pendek di tengah halaman tetap dijustifikasi penuh.
 - **Nomor ayat:** satu medali rosette `AyahMarker` utuh (ornamen emas tunggal, ukuran `1.15x` huruf) — bukan glyph `﴿ ﴾`. Band nama surah tetap berupa pill terpusat.

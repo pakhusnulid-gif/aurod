@@ -426,6 +426,7 @@ export default function QuranPageScreen() {
             <View style={styles.pagerPaneFrame}>
               <MushafPageView
                 pageNumber={neighborPageNumber}
+                juz={PAGE_BY_NUMBER[neighborPageNumber]?.juz?.[0]}
                 lines={neighborLines}
                 isBookmarked={isBookmarkedByKey}
                 onSelectAyah={handleSelectAyahByKey}
@@ -540,6 +541,7 @@ export default function QuranPageScreen() {
             {mushafLines ? (
               <MushafPageView
                 pageNumber={pageNumber}
+                juz={pageMeta.juz[0]}
                 lines={mushafLines}
                 isBookmarked={isBookmarkedByKey}
                 onSelectAyah={handleSelectAyahByKey}
