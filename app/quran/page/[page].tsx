@@ -536,6 +536,7 @@ export default function QuranPageScreen() {
                   )}
 
                   <Text
+                    selectable={false}
                     style={[
                       styles.pageText,
                       {
@@ -566,6 +567,7 @@ export default function QuranPageScreen() {
                       return (
                         <Text
                           key={`${ayah.s}-${ayah.a}`}
+                          selectable={false}
                           onLongPress={() => handleSelectAyah(ayah)}
                           style={[
                             marked && {
@@ -869,6 +871,8 @@ const styles = StyleSheet.create({
   pageText: {
     textAlign: 'justify',
     writingDirection: 'rtl',
+    // Tekan lama = menu ayat aplikasi, bukan seleksi/copy bawaan browser/WebView.
+    userSelect: 'none',
   },
   bismillahInline: {
     writingDirection: 'rtl',
