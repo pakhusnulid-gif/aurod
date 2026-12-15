@@ -15,8 +15,8 @@ const DATA_DIR = path.join(ROOT, 'assets/data/quran');
 const OUT_FILE = path.join(ROOT, 'constants/quran/mushafLines.ts');
 
 const DEFAULT_PAGES = [
-  ...Array.from({ length: 49 }, (_, i) => i + 1), // Al-Fatihah + Al-Baqarah penuh (hal. 1-49)
-  50, 100, 262, 565, 604, // halaman pratinjau lain yang sudah ada
+  ...Array.from({ length: 76 }, (_, i) => i + 1), // Al-Fatihah s.d. Ali 'Imran penuh (hal. 1-76)
+  100, 262, 565, 604, // halaman pratinjau lain yang sudah ada
 ];
 const pages = process.argv.slice(2).map(Number).filter(Number.isFinite);
 const targetPages = pages.length > 0 ? pages : DEFAULT_PAGES;
@@ -59,6 +59,82 @@ function tokenize(text) {
   return tokens;
 }
 
+const TATWEEL = '\u0640';
+// Harakat & tanda Quran saja (bukan huruf, bukan tatweel).
+const DIACRITIC_RE = /^[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED]$/;
+
+function toClusters(text) {
+  const clusters = [];
+  for (const ch of Array.from(text)) {
+    if (DIACRITIC_RE.test(ch) && clusters.length > 0) {
+      clusters[clusters.length - 1] += ch;
+    } else {
+      clusters.push(ch);
+    }
+  }
+  return clusters;
+}
+
+function isArabicLetter(ch) {
+  const cp = ch.codePointAt(0) ?? 0;
+  return (cp >= 0x0621 && cp <= 0x064a) || (cp >= 0x066e && cp <= 0x06d3);
+}
+
+/**
+ * Pindahkan posisi tatweel dari kata uthmani Quran.com (sudah termasuk
+ * kashida posisi cetak mushaf Madinah) ke token teks Kemenag yang sejajar.
+ * Pemetaan huruf-per-huruf; bila jumlah/pasangan huruf tidak cocok, token
+ * asli dipakai apa adanya (aman, tidak menyesatkan).
+ */
+function transferTatweel(uthmaniRaw, tokenTexts) {
+  if (!uthmaniRaw || !uthmaniRaw.includes(TATWEEL)) return tokenTexts;
+
+  const uLetters = [];
+  for (const cluster of toClusters(uthmaniRaw)) {
+    const first = Array.from(cluster)[0] ?? '';
+    if (first === TATWEEL) {
+      if (uLetters.length > 0) {
+        uLetters[uLetters.length - 1].run += Array.from(cluster).length;
+      }
+      continue;
+    }
+    if (isArabicLetter(first)) uLetters.push({ base: first, run: 0 });
+  }
+
+  const kClusters = tokenTexts.map(toClusters);
+  const kLetters = [];
+  kClusters.forEach((clusters, ti) => {
+    clusters.forEach((cluster, ci) => {
+      const base = Array.from(cluster)[0] ?? '';
+      if (isArabicLetter(base)) kLetters.push({ token: ti, cluster: ci, base });
+    });
+  });
+
+  if (uLetters.length !== kLetters.length || uLetters.length === 0) {
+    return tokenTexts;
+  }
+  for (let i = 0; i < uLetters.length; i += 1) {
+    if (normalizeWord(uLetters[i].base) !== normalizeWord(kLetters[i].base)) {
+      return tokenTexts;
+    }
+  }
+
+  const counts = new Map();
+  uLetters.forEach((letter, i) => {
+    if (letter.run > 0) {
+      const k = kLetters[i];
+      counts.set(`${k.token}:${k.cluster}`, letter.run);
+    }
+  });
+  if (counts.size === 0) return tokenTexts;
+
+  return kClusters.map((clusters, ti) =>
+    clusters
+      .map((cluster, ci) => cluster + TATWEEL.repeat(counts.get(`${ti}:${ci}`) ?? 0))
+      .join('')
+  );
+}
+
 async function fetchPage(pageNumber) {
   const url =
     `https://api.quran.com/api/v4/verses/by_page/${pageNumber}` +
@@ -85,6 +161,7 @@ function buildLines(verses) {
       .filter((w) => w.char_type_name === 'word')
       .map((w) => ({
         norm: normalizeWord(w.text_uthmani || ''),
+        raw: w.text_uthmani || '',
         line: Math.min(15, Math.max(1, w.line_number || 1)),
       }))
       .filter((w) => w.norm.length > 0);
@@ -108,11 +185,14 @@ function buildLines(verses) {
         stats.unmatched += 1;
         continue;
       }
+      const segmentTexts = [];
+      for (let i = cursor; i <= found; i += 1) segmentTexts.push(kTokens[i].text);
+      const transferred = transferTatweel(qWord.raw, segmentTexts);
       for (let i = cursor; i <= found; i += 1) {
         lines[qWord.line - 1].push({
           s: surahId,
           a: ayahNumber,
-          t: kTokens[i].text,
+          t: transferred[i - cursor],
           e: 0,
         });
         assigned += 1;
