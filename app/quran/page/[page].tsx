@@ -5,6 +5,7 @@ import {
   StyleSheet,
   ScrollView,
   TouchableOpacity,
+  PanResponder,
   useWindowDimensions,
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -207,6 +208,25 @@ export default function QuranPageScreen() {
     });
   };
 
+  // Swipe halaman sesuai arah baca Arab: geser kiri→kanan (dx > 0) ke halaman
+  // BERIKUTNYA, geser kanan→kiri ke halaman SEBELUMNYA. Hanya tangkap gerak
+  // yang dominan horizontal agar scroll vertikal & ketuk ayat tidak terganggu.
+  const pageSwipeResponder = useMemo(
+    () =>
+      PanResponder.create({
+        onMoveShouldSetPanResponder: (_, g) =>
+          Math.abs(g.dx) > 14 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
+        onPanResponderRelease: (_, g) => {
+          if (Math.abs(g.dx) < 70) return;
+          if (g.dx > 0) goToPage(pageNumber + 1);
+          else goToPage(pageNumber - 1);
+        },
+      }),
+    // goToPage dibuat ulang tiap render; cukup refresh responder saat halaman berubah.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [pageNumber]
+  );
+
   if (!pageMeta) {
     return <QuranNotFound navbarTitle="Halaman" message="Halaman tidak ditemukan." />;
   }
@@ -237,7 +257,7 @@ export default function QuranPageScreen() {
       spacing.sm - // paddingBottom konten
       frameVerticalPad -
       bodyVerticalPad -
-      26 // baris kata alihan di kaki frame
+      (!pageMeta.catchWord ? 26 : 0) // baris penanda akhir mushaf (harap. terakhir saja)
   );
 
   return (
@@ -254,6 +274,7 @@ export default function QuranPageScreen() {
         onOpenReadingSettings={() => setSettingsOpen(true)}
       />
 
+      <View style={styles.scrollWrap} {...pageSwipeResponder.panHandlers}>
       <ScrollView
         ref={scrollRef}
         style={styles.scroll}
@@ -419,33 +440,14 @@ export default function QuranPageScreen() {
             )}
           </View>
 
-          {/* Kata alihan: satu baris kecil di kaki frame, bukan kartu tersendiri */}
-          {pageMeta.catchWord ? (
-            <View style={styles.catchWordRow}>
-              <Text style={[styles.catchWordLabel, { color: themeColors.textSecondary }]}>
-                Kata alihan ke halaman {pageNumber + 1}
-              </Text>
-              <Text
-                style={[
-                  styles.catchWordArabic,
-                  {
-                    color: themeColors.primary,
-                    fontFamily: arabicFontBold,
-                    fontSize: Math.round(fontSize * 0.62),
-                    lineHeight: Math.round(fontSize * 0.62 * 1.5),
-                  },
-                ]}
-              >
-                {pageMeta.catchWord}
-              </Text>
-            </View>
-          ) : (
+          {/* Kata alihan dihapus. Baris ini hanya penanda akhir di halaman terakhir. */}
+          {!pageMeta.catchWord ? (
             <Text
               style={[styles.endRow, { color: themeColors.calloutText }]}
             >
               Akhir mushaf · Halaman {TOTAL_PAGES}
             </Text>
-          )}
+          ) : null}
         </View>
 
         {showExtraText && (
@@ -481,6 +483,7 @@ export default function QuranPageScreen() {
         )}
 
       </ScrollView>
+      </View>
 
       {/* Toolbar bawah tetap (pengganti BottomNav + tombol aksi + prev/next):
           ikon saja, selalu terlihat, tidak ikut scroll */}
@@ -494,14 +497,18 @@ export default function QuranPageScreen() {
           },
         ]}
       >
+        {/* Arah baca Arab: Berikutnya di kiri (‹), Sebelumnya di kanan (›) */}
         <TouchableOpacity
           activeOpacity={0.7}
-          onPress={() => goToPage(pageNumber - 1)}
-          disabled={pageNumber <= 1}
+          onPress={() => goToPage(pageNumber + 1)}
+          disabled={pageNumber >= TOTAL_PAGES}
           accessibilityRole="button"
-          accessibilityLabel="Halaman sebelumnya"
-          accessibilityState={{ disabled: pageNumber <= 1 }}
-          style={[styles.toolbarButton, pageNumber <= 1 && styles.toolbarButtonDisabled]}
+          accessibilityLabel="Halaman berikutnya"
+          accessibilityState={{ disabled: pageNumber >= TOTAL_PAGES }}
+          style={[
+            styles.toolbarButton,
+            pageNumber >= TOTAL_PAGES && styles.toolbarButtonDisabled,
+          ]}
         >
           <ChevronLeft color={themeColors.text} size={22} />
         </TouchableOpacity>
@@ -557,15 +564,12 @@ export default function QuranPageScreen() {
 
         <TouchableOpacity
           activeOpacity={0.7}
-          onPress={() => goToPage(pageNumber + 1)}
-          disabled={pageNumber >= TOTAL_PAGES}
+          onPress={() => goToPage(pageNumber - 1)}
+          disabled={pageNumber <= 1}
           accessibilityRole="button"
-          accessibilityLabel="Halaman berikutnya"
-          accessibilityState={{ disabled: pageNumber >= TOTAL_PAGES }}
-          style={[
-            styles.toolbarButton,
-            pageNumber >= TOTAL_PAGES && styles.toolbarButtonDisabled,
-          ]}
+          accessibilityLabel="Halaman sebelumnya"
+          accessibilityState={{ disabled: pageNumber <= 1 }}
+          style={[styles.toolbarButton, pageNumber <= 1 && styles.toolbarButtonDisabled]}
         >
           <ChevronRight color={themeColors.text} size={22} />
         </TouchableOpacity>
@@ -593,6 +597,9 @@ export default function QuranPageScreen() {
 }
 
 const styles = StyleSheet.create({
+  scrollWrap: {
+    flex: 1,
+  },
   scroll: {
     flex: 1,
   },
@@ -668,23 +675,6 @@ const styles = StyleSheet.create({
     writingDirection: 'rtl',
   },
   bismillahInline: {
-    writingDirection: 'rtl',
-  },
-  catchWordRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.sm,
-    paddingTop: spacing.xs + 2,
-  },
-  catchWordLabel: {
-    fontSize: 10,
-    fontWeight: '700',
-    letterSpacing: 0.2,
-    flexShrink: 1,
-  },
-  catchWordArabic: {
-    textAlign: 'right',
     writingDirection: 'rtl',
   },
   endRow: {

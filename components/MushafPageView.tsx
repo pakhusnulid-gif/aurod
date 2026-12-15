@@ -99,15 +99,19 @@ export function MushafPageView({
 
   // Ukuran huruf dibatasi lebar (baris terpadat muat 1 baris) DAN tinggi
   // (seluruh halaman muat satu layar bila availableHeight diberikan).
+  // Bila availableHeight diberikan (mode per halaman), setting resize huruf
+  // pengguna TIDAK dipakai — seperti NU Online, huruf selalu diskalakan pas
+  // layar berapa pun lebarnya: fit = min(fitLebar, fitTinggi).
   const effectiveFontSize = useMemo(() => {
     if (maxUnits <= 0) return fontSize;
     const widthFit = Math.floor(availableWidth / (maxUnits * 0.45));
-    let fit = Math.min(fontSize, widthFit);
-    if (availableHeight && availableHeight > 0 && rowStats.rows > 0) {
+    const autoFit = Boolean(availableHeight && availableHeight > 0);
+    let fit = autoFit ? widthFit : Math.min(fontSize, widthFit);
+    if (autoFit && rowStats.rows > 0) {
       // Band surah ≈ 1,1× ukuran huruf + margin tetap 18dp; bismillah margin 4dp.
       const fixed = rowStats.bands * 18 + rowStats.bismillahs * 4 + 6;
       const units = rowStats.rows * lineHeightRatio + rowStats.bands * 1.1;
-      const heightFit = Math.floor((availableHeight - fixed) / units);
+      const heightFit = Math.floor((availableHeight! - fixed) / units);
       fit = Math.min(fit, heightFit);
     }
     return Math.max(12, fit);

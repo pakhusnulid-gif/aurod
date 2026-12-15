@@ -55,6 +55,9 @@ export function ReadingSettingsModal({
     arabicFont === 'lpmq'
       ? 'بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيْمِ'
       : 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ';
+  // Mode per halaman: ukuran huruf otomatis pas layar (seperti NU Online),
+  // slider resize dimatikan.
+  const mushafAutoFit = showViewModeOption && quranViewMode === 'page';
 
   return (
     <BottomSheet visible={visible} onClose={onClose} style={{ maxHeight: '88%' }}>
@@ -100,7 +103,8 @@ export function ReadingSettingsModal({
             {showViewModeOption && (
               <Text style={[styles.modeHint, { color: themeColors.textSecondary }]}>
                 Mode per halaman memakai mushaf 15 baris dengan pemenggalan baris
-                mengikuti mushaf cetak.
+                mengikuti mushaf cetak. Ukuran huruf otomatis pas layar, jadi
+                slider ukuran huruf dimatikan.
               </Text>
             )}
 
@@ -109,20 +113,20 @@ export function ReadingSettingsModal({
                 Ukuran Huruf
               </Text>
               <Text style={[styles.valueText, { color: themeColors.primary }]}>
-                {fontSize} px
+                {mushafAutoFit ? 'Otomatis' : `${fontSize} px`}
               </Text>
             </View>
 
             <View style={styles.sliderRow}>
               <TouchableOpacity
                 onPress={() => setFontSize(fontSize - 2)}
-                disabled={fontSize <= MIN_FONT_SIZE}
+                disabled={mushafAutoFit || fontSize <= MIN_FONT_SIZE}
                 style={[
                   styles.stepBtn,
                   {
                     backgroundColor: themeColors.surface,
                     borderColor: themeColors.border,
-                    opacity: fontSize <= MIN_FONT_SIZE ? 0.4 : 1,
+                    opacity: mushafAutoFit || fontSize <= MIN_FONT_SIZE ? 0.4 : 1,
                   },
                 ]}
                 accessibilityRole="button"
@@ -132,6 +136,7 @@ export function ReadingSettingsModal({
               </TouchableOpacity>
 
               <Slider
+                disabled={mushafAutoFit}
                 style={styles.slider}
                 minimumValue={MIN_FONT_SIZE}
                 maximumValue={MAX_FONT_SIZE}
@@ -146,13 +151,13 @@ export function ReadingSettingsModal({
 
               <TouchableOpacity
                 onPress={() => setFontSize(fontSize + 2)}
-                disabled={fontSize >= MAX_FONT_SIZE}
+                disabled={mushafAutoFit || fontSize >= MAX_FONT_SIZE}
                 style={[
                   styles.stepBtn,
                   {
                     backgroundColor: themeColors.surface,
                     borderColor: themeColors.border,
-                    opacity: fontSize >= MAX_FONT_SIZE ? 0.4 : 1,
+                    opacity: mushafAutoFit || fontSize >= MAX_FONT_SIZE ? 0.4 : 1,
                   },
                 ]}
                 accessibilityRole="button"
