@@ -201,7 +201,7 @@ export * from './types';
 export { SURAH_LIST, SURAH_BY_ID } from './surahList';
 export { PAGE_INDEX, PAGE_BY_NUMBER } from './pageIndex';
 export { JUZ_INDEX, JUZ_BY_NUMBER } from './juzIndex';
-export { MUSHAF_LINES } from './mushafLines';
+export { getMushafLinesForPage, getMushafJuzData } from './mushafLines';
 
 // Data per surah diambil lewat fetch dari public/quran-data/, bukan require
 // statis — require membundel seluruh Al-Qur'an (3,7 MB JSON) ke chunk awal.

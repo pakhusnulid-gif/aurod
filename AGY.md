@@ -1,5 +1,7 @@
 # Project Architecture & Developer Guide - Aurod An-Nidhomiyyah
 
+> Diselaraskan dengan kode per **15 Desember 2026** (termasuk mode mushaf per-halaman & data per-Juz, Bagian 2–4). Pasangannya untuk hal visual: `design_system.md`.
+
 Dokumen ringkasan arsitektur ini dibuat sebagai panduan cepat pengembang (AI maupun human developer) agar proses pemeliharaan dan revisi fitur dapat langsung tertuju ke file yang relevan tanpa perlu memindai ulang seluruh direktori proyek.
 
 ---
@@ -32,26 +34,45 @@ aurod/
 │   ├── tawassul.tsx              # Bacaan Hadiah Fatihah / Tawassul Masyayikh
 │   ├── tahlil.tsx                # Susunan Tahlil lengkap + Doa Penutup
 │   ├── sholawat-fatih.tsx        # Bacaan Sholawat Fatih
-│   └── quran/                    # Al-Qur'an per surah ([surah].tsx), per juz, per halaman/mushaf, indeks pencarian
+│   └── quran/                    # Al-Qur'an: index (daftar), [surah].tsx (per ayat), juz/[juz].tsx, page/[page].tsx (mushaf 15 baris)
 │
 ├── components/                   # Komponen antarmuka (Reusable UI)
 │   ├── AppShell.tsx              # Wrapper layout responsif (maxWidth 480px beranda, 680px bacaan)
-│   ├── Navbar.tsx                # Header navigasi atas + tombol kembali + toggle tema & Aa font
-│   ├── Footer.tsx                # Footer info pondok, hak cipta, dan link sanad
+│   ├── Navbar.tsx                # Header atas + kembali + toggle tema & Aa; mendukung subtitle (dipakai mushaf: Juz · Surah)
+│   ├── Footer.tsx                # Footer info pondok, hak cipta, dan link sanad (tidak tampil di halaman mushaf)
 │   ├── HeroKubah.tsx             # Card kubah emerald: countdown salat berikutnya, tanggal Hijriyah & Pasaran
 │   ├── PrayerTimes.tsx           # Strip 5 waktu salat ringkas di beranda (touchable ke detail)
 │   ├── PrayerDetailModal.tsx     # Modal detail 8 waktu salat (Imsak, Subuh, Terbit, Dhuha, dll) + navigasi tanggal
-│   ├── ReadingSettingsModal.tsx  # Popover Aa untuk slider ukuran font (18-40px), toggle Latin, toggle terjemahan
+│   ├── ReadingSettingsModal.tsx  # Popover Aa: slider ukuran font 18-40px (nonaktif di mode Per Halaman), toggle Latin/terjemah, pemilih font Arab & mode tampil
 │   ├── TasbihModal.tsx           # Counter tasbih digital interaktif (terhubung ke target hitungan wirid)
-│   └── PwaInstallModal.tsx       # Banner / prompt instalasi PWA ke layar utama
+│   ├── TasbihChip.tsx            # Chip hitungan tasbih pada baris bacaan
+│   ├── PwaInstallModal.tsx       # Banner / prompt instalasi PWA ke layar utama
+│   ├── BottomNav.tsx             # Navigasi bawah (disembunyikan di halaman mushaf; diganti toolbar pager)
+│   ├── BottomSheet.tsx           # Kerangka bottom sheet generik
+│   ├── AyahMarker.tsx            # Medali rosette nomor ayat (satu ornamen, dipakai mushaf & mode cadangan)
+│   ├── MushafPageView.tsx        # Render mushaf 15 baris: fit huruf terukur, kashida dari data, giustifikasi cetak
+│   ├── QuranAyahCard.tsx         # Kartu ayat mode per-ayat (surah/juz)
+│   ├── QuranAyahSheet.tsx        # Sheet aksi ayat: terjemah, Tandai Terakhir Dibaca, Simpan ke Bookmark, Salin/Bagikan
+│   ├── PrevNextNav.tsx           # Navigasi sebelumnya/berikutnya (surah/juz; mushaf memakai toolbar pager sendiri)
+│   ├── QuranNotFound.tsx         # Tampilan halaman/surah tidak ditemukan
+│   └── MenuColoredIcons.tsx      # Ikon menu beranda (termasuk QuranNavIcon)
 │
 ├── constants/                    # Single source of truth untuk konten data & konfigurasi
-│   ├── theme.ts                  # Palet warna dual-mode (Light/Dark WCAG AA), spacing, shadows, typography
+│   ├── theme.ts                  # Palet warna dual-mode (Light/Dark WCAG AA), spacing, borderRadius
+│   ├── arabicFonts.ts            # 4 font Arab (default Utsmani Madinah) + getArabicFontFamily()
 │   ├── aurodData.ts              # Data teks Arab, latin, terjemah Aurod An-Nidhomiyyah & Silsilah Sanad
 │   ├── yasinData.ts              # Data teks Arab, latin, terjemah Yasin Fadhilah & 5 Sisipan Doa
 │   ├── tawassulData.ts           # Data teks Arab, latin, terjemah Tawassul
 │   ├── tahlilData.ts             # Data teks Arab, latin, terjemah Tahlil lengkap
-│   └── tubanPrayerSchedule2026.ts# Data jadwal salat acuan Kemenag Kab. Tuban tahun 2026
+│   ├── tubanPrayerSchedule2026.ts# Data jadwal salat acuan Kemenag Kab. Tuban tahun 2026
+│   └── quran/                    # Data Al-Qur'an terindeks (dibuat scripts/build-quran-data.mjs)
+│       ├── index.ts              # API data: getSurahAyahs/getAyahsForPage (fetch malas) + re-export loader mushaf
+│       ├── surahList.ts          # Metadata 114 surah (SURAH_LIST / SURAH_BY_ID)
+│       ├── pageIndex.ts          # Metadata 604 halaman (PAGE_INDEX / PAGE_BY_NUMBER)
+│       ├── juzIndex.ts           # Metadata 30 juz (JUZ_INDEX / JUZ_BY_NUMBER)
+│       ├── types.ts              # Tipe QuranAyah, QuranPageMeta, MushafLine/Word
+│       ├── mushafLines.ts        # Loader malas per-Juz: getMushafLinesForPage() (cache per juz)
+│       └── mushaf/juz1..30.ts    # Baris mushaf 15/halaman per juz (GENERATED — jangan edit manual)
 │
 ├── contexts/
 │   └── ThemeContext.tsx          # Context pengatur Tema (dark/light), fontSize, showTranslation, showLatin
@@ -61,13 +82,22 @@ aurod/
 │   ├── locationService.ts        # Geolocation wrapper (GPS native / navigator.geolocation) + default Tuban
 │   ├── hijriDate.ts              # Konversi penanggalan Hijriyah
 │   ├── pasaranJawa.ts            # Kalkulasi siklus 5 hari pasaran Jawa (Legi, Pahing, Pon, Wage, Kliwon)
-│   └── repeatTarget.ts           # Parser target dzikir dari label bacaan (e.g. "7x", "41x", "100x")
+│   ├── repeatTarget.ts           # Parser target dzikir dari label bacaan (e.g. "7x", "41x", "100x")
+│   ├── quranStorage.ts           # Simpanan posisi baca: bookmark & terakhir dibaca (AsyncStorage)
+│   └── quranHelpers.ts           # Label surah/juz/halaman, nama surah Arab & Latin
+
+├── scripts/                      # Script build-time (bukan runtime aplikasi)
+│   ├── build-quran-data.mjs      # Unduh/generate data Kemenag → assets/data/quran/*.json + public/quran-data/*.json + indeks constants/quran/
+│   ├── build-mushaf-lines.mjs    # Generate baris mushaf 15/halaman + transfer kashida uthmani → constants/quran/mushaf/juz*.ts
+│   └── verify-utils.mjs          # Pengujian util (`npm test`)
 │
 ├── hooks/
 │   ├── usePwaInstall.ts          # Hook deteksi dan pemicu instalasi PWA (beforeinstallprompt)
 │   └── useFrameworkReady.ts      # Hook inisialisasi framework
 │
 ├── public/                       # Aset publik statis untuk Web/PWA (manifest.json, sw.js, icons)
+│   └── quran-data/{1..114}.json  # Data ayat per surah, di-fetch malas saat runtime (di-cache Service Worker)
+├── assets/data/quran/            # Sumber JSON ayat per surah (hasil build-quran-data.mjs; jangan edit manual)
 ├── assets/images/                # Aset gambar lokal (icon, favicon, placeholder pesantren)
 ├── app.json                      # Konfigurasi project Expo, bundle id, PWA output
 └── eas.json                      # Konfigurasi build cloud EAS
@@ -82,9 +112,11 @@ aurod/
    - **Cloud Database**: **TIDAK ADA**. Paket starter `@supabase/supabase-js` sudah dihapus dari `package.json`; tidak ada backend/koneksi aktif.
    - **Penyimpanan Lokal (Persistence)**: Menggunakan `@react-native-async-storage/async-storage` via [`contexts/ThemeContext.tsx`](file:///L:/5.%20PONDOK%20NIDOMIYYYAH/3.%20KASAN/APLIKASI%20AUROD/AUROD%20CODEBASE/aurod/contexts/ThemeContext.tsx).
      - Kunci tersimpan: `theme` (`'light'` | `'dark'`), `fontSize` (number `18-40`), `arabicFont`, `showTranslation` (boolean), `showLatin` (boolean), `quranViewMode` (`'page'` | `'ayah'`).
+     - Kunci posisi baca Al-Qur'an ([`utils/quranStorage.ts`](file:///L:/5.%20PONDOK%20NIDOMIYYYAH/3.%20KASAN/APLIKASI%20AUROD/AUROD%20CODEBASE/aurod/utils/quranStorage.ts)): `quran:lastRead` dan `quran:bookmark` (berisi `{surah, ayah, page, juz, mode}`).
 
 2. **API & Layanan Eksternal**:
-   - **API Konten / Kitab**: **Tidak ada**. Seluruh naskah tersimpan lokal di [`constants/*Data.ts`](file:///L:/5.%20PONDOK%20NIDOMIYYYAH/3.%20KASAN/APLIKASI%20AUROD/AUROD%20CODEBASE/aurod/constants/).
+   - **API Konten / Kitab runtime**: **Tidak ada**. Naskah wirid lokal di `constants/*Data.ts`. Data Al-Qur'an per surah diambil **malas dari aset statis sendiri** `GET /quran-data/{surahId}.json` (folder `public/quran-data/`, di-cache Service Worker setelah pertama dibuka; hanya jalur web yang didukung — build native perlu URL server/asset). File sumbernya `assets/data/quran/{1..114}.json`, keduanya digenerate script build-time di bawah.
+   - **API saat build-time saja (bukan runtime)**: `scripts/build-quran-data.mjs` mengambil data Kemenag; `scripts/build-mushaf-lines.mjs` mengambil pemenggalan baris + teks uthmani (termasuk posisi kashida) dari **API Quran.com** dan menulisnya menjadi `constants/quran/mushaf/juz*.ts`. Aplikasi terpasang tidak pernah memanggil keduanya.
    - **API Jadwal Salat**: **Tidak memanggil API pihak ketiga**. Waktu salat dikalkulasi langsung di perangkat pengguna secara matematis-astronomis di [`utils/prayerTimes.ts`](file:///L:/5.%20PONDOK%20NIDOMIYYYAH/3.%20KASAN/APLIKASI%20AUROD/AUROD%20CODEBASE/aurod/utils/prayerTimes.ts) dengan acuan tabel lokal di [`constants/tubanPrayerSchedule2026.ts`](file:///L:/5.%20PONDOK%20NIDOMIYYYAH/3.%20KASAN/APLIKASI%20AUROD/AUROD%20CODEBASE/aurod/constants/tubanPrayerSchedule2026.ts).
    - **API Lokasi**: Native memakai GPS perangkat (`expo-location`) melalui [`utils/locationService.ts`](file:///L:/5.%20PONDOK%20NIDOMIYYYAH/3.%20KASAN/APLIKASI%20AUROD/AUROD%20CODEBASE/aurod/utils/locationService.ts); **web selalu memakai lokasi Tuban** (`getWebLocation` mengembalikan default, tanpa Web Geolocation). Fallback default: Tuban (`lat: -6.8976, lng: 112.0478`).
    - **Konfigurasi Build & Environment**: Seluruh setelan aplikasi dikelola di [`app.json`](file:///L:/5.%20PONDOK%20NIDOMIYYYAH/3.%20KASAN/APLIKASI%20AUROD/AUROD%20CODEBASE/aurod/app.json) dan [`eas.json`](file:///L:/5.%20PONDOK%20NIDOMIYYYAH/3.%20KASAN/APLIKASI%20AUROD/AUROD%20CODEBASE/aurod/eas.json). Tidak ada file `.env` rahasia yang wajib disediakan untuk menjalankan aplikasi.
@@ -98,6 +130,7 @@ Gunakan daftar ini agar revisi berikutnya dapat langsung dieksekusi tanpa perlu 
 ### A. Integritas Konten Kitab (Aturan Paling Sakral)
 - **Dilarang keras mengubah harakat, memotong ayat, atau meringkas teks Arab** di [`constants/yasinData.ts`](file:///L:/5.%20PONDOK%20NIDOMIYYYAH/3.%20KASAN/APLIKASI%20AUROD/AUROD%20CODEBASE/aurod/constants/yasinData.ts), [`constants/aurodData.ts`](file:///L:/5.%20PONDOK%20NIDOMIYYYAH/3.%20KASAN/APLIKASI%20AUROD/AUROD%20CODEBASE/aurod/constants/aurodData.ts), [`constants/tawassulData.ts`](file:///L:/5.%20PONDOK%20NIDOMIYYYAH/3.%20KASAN/APLIKASI%20AUROD/AUROD%20CODEBASE/aurod/constants/tawassulData.ts), maupun [`constants/tahlilData.ts`](file:///L:/5.%20PONDOK%20NIDOMIYYYAH/3.%20KASAN/APLIKASI%20AUROD/AUROD%20CODEBASE/aurod/constants/tahlilData.ts) kecuali atas instruksi eksplisit perbaikan naskah dari munjiz/pesantren.
 - Semua teks Arab **wajib** menyertakan style `writingDirection: 'rtl'` dan font dari `getArabicFontFamily(arabicFont, 'regular' | 'bold')` di [`constants/arabicFonts.ts`](file:///L:/5.%20PONDOK%20NIDOMIYYYAH/3.%20KASAN/APLIKASI%20AUROD/AUROD%20CODEBASE/aurod/constants/arabicFonts.ts) (nama family terdaftar seperti `'Amiri-Regular'`/`'Amiri-Bold'` — **bukan** `Amiri_400Regular`). Teks terjemahan/Latin **wajib** `writingDirection: 'ltr'`.
+- **Data mushaf adalah hasil generate**: `constants/quran/mushaf/juz*.ts`, `assets/data/quran/*.json`, dan `public/quran-data/*.json` **dilarang diedit manual** — ubah lewat `scripts/build-mushaf-lines.mjs` / `scripts/build-quran-data.mjs`. Token kata di data mushaf memang sudah ditransplantasi tatweel (ـ) dari teks uthmani; itu bagian dari data, bukan kesalahan teks. Peringatan: `build-quran-data.mjs` menulis ulang `constants/quran/index.ts` — templatenya harus tetap mengekspor `getMushafLinesForPage`/`getMushafJuzData` (bukan `MUSHAF_LINES` lama).
 
 ### B. Standar Tampilan & Layout Mobile-First
 - **AppShell Constraint**:
@@ -118,10 +151,18 @@ Gunakan daftar ini agar revisi berikutnya dapat langsung dieksekusi tanpa perlu 
 | **Modal Detail Jadwal Salat (8 Waktu)** | `components/PrayerDetailModal.tsx` |
 | **Menu Utama Beranda & Profil Pesantren** | `app/index.tsx` |
 | **Layar Al-Qur'an (surah, juz, per halaman)** | `app/quran/`, `components/QuranAyahCard.tsx`, `components/BottomNav.tsx` |
-| **Data Al-Qur'an Kemenag (mushaf pojok)** | `assets/data/quran/`, `constants/quran/`, `scripts/build-quran-data.mjs` |
+| **Layout Mushaf Per Halaman (pager geser, mode bersih, toolbar RTL)** | `app/quran/page/[page].tsx` |
+| **Render Baris Mushaf (fit huruf terukur, kashida, giustifikasi)** | `components/MushafPageView.tsx` |
+| **Sheet Aksi Ayat (terjemah, terakhir dibaca, bookmark)** | `components/QuranAyahSheet.tsx`, `utils/quranStorage.ts` |
+| **Medali Nomor Ayat** | `components/AyahMarker.tsx` |
+| **Data Baris Mushaf & Posisi Kashida (generate ulang)** | `scripts/build-mushaf-lines.mjs` → `constants/quran/mushaf/juz*.ts`, loader di `constants/quran/mushafLines.ts` |
+| **Data Al-Qur'an Kemenag (teks per surah)** | `assets/data/quran/`, `public/quran-data/`, `constants/quran/` (indeks), `scripts/build-quran-data.mjs` |
 | **Warna, Spacing, dan Gaya Global** | `constants/theme.ts` |
 | **Pengaturan Web PWA (Nama App, Icon, Service Worker)** | `app/+html.tsx`, `public/manifest.json`, `public/sw.js`, `app.json` |
 
 ### D. Performa & Pencegahan Bug
 - **Timer & Countdown**: Hitung mundur detik hanya boleh dijalankan di komponen leaf ([`components/HeroKubah.tsx`](file:///L:/5.%20PONDOK%20NIDOMIYYYAH/3.%20KASAN/APLIKASI%20AUROD/AUROD%20CODEBASE/aurod/components/HeroKubah.tsx)) dan **wajib** dibersihkan dengan `clearInterval` saat unmount untuk mencegah memory leak.
+- **Gesture Mushaf (jangan digabung)**: Ketuk area baca = toggle layar bersih; **tekan-lama kata (±450ms) = sheet ayat**. Pakai timer manual `onPressIn/onPressOut` — `onLongPress` bawaan tidak andal di WebView/browser. Jaga pemisahannya lewat flag yang diset saat long-press terjadi *sebelum* jari diangkat. Semua teks mushaf wajib `selectable={false}` + `userSelect: 'none'` agar long-press tidak memicu seleksi/copy bawaan browser.
+- **Fit Huruf Terukur Sekali Jalan**: Koreksi skala font di `MushafPageView` mengukur lebar kata sekali per halaman/lebar lalu mengabaikan pengukuran berikutnya (guard `fitAppliedRef`) — jangan ubah jadi pengukuran berulang, akan loop layout. Reset hanya saat halaman/lebar berubah.
+- **Data Jangan Dimuat Semua di Awal**: Data mushaf diload malas per-Juz (`getMushafLinesForPage`); data ayat per-surah di-fetch malas dari `/quran-data/`. Jangan impor keduanya secara statis massal di komponen awal — itu yang membuat start berat (±3,7 MB JSON ayat + ±3,5 MB data baris).
 - **PWA Build Test**: Untuk memvalidasi build web/PWA lokal, jalankan perintah `npm run build:web` atau `npx expo export -p web`.

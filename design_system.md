@@ -1,8 +1,10 @@
 # Design System - Aurod An-Nidhomiyyah
 
+> Diselaraskan dengan kode & tampilan per **15 Desember 2026** (termasuk mode mushaf per-halaman terbaru, Bagian 6).
+
 ## 1. Filosofi Visual
 Sistem desain **Aurod An-Nidhomiyyah** menggabungkan kesederhanaan bacaan kitab yang tenang (*calm reading utility*) dengan kehangatan identitas pesantren Nahdliyin (terinspirasi struktur visual aplikasi **NU Online**):
-- **Khidmat & Mudah Dibaca:** Teks Arab menggunakan huruf `Amiri` dengan ruang vertikal lega (`1.85x`) agar harakat tidak bertabrakan.
+- **Khidmat & Mudah Dibaca:** Teks Arab default memakai font **Utsmani Madinah** (dapat diganti pengguna, Bagian 3) dengan ruang vertikal lega (umumnya `1.75x–1.95x` tergantung permukaan; mode mushaf `1.9x`) agar harakat tidak bertabrakan.
 - **Bernuansa Arsitektur Islami:** Menggunakan lengkung kubah/arch lembut pada Hero beranda dan pola garis tepi halus sebagai aksen, bukan dekorasi berlebihan yang mengganggu konsentrasi dzikir.
 - **Mobile-First Sejati:** Semua metrik jarak, ukuran tombol, dan tipografi dikalibrasi untuk penggunaan satu tangan di layar `360px - 430px`.
 
@@ -12,6 +14,7 @@ Sistem desain **Aurod An-Nidhomiyyah** menggabungkan kesederhanaan bacaan kitab 
 | Token | Hex | Peran & Rasio Kontras |
 |---|---|---|
 | `background` | `#F8FAF9` | Latar utama halaman (off-white lembut, menghindari silau `#FFFFFF`) |
+| `outerShellBg` | `#EBF1EE` | Latar luar shell pada viewport lebar (di luar frame `maxWidth`) |
 | `surface` | `#ECFDF5` | Permukaan navbar, highlight lembut |
 | `card` | `#FCFDFC` | Permukaan kartu menu & kontainer |
 | `primary` | `#047857` | Warna utama merek (Emerald pesantren), rasio `5.23:1` di atas `#F8FAF9` |
@@ -21,12 +24,14 @@ Sistem desain **Aurod An-Nidhomiyyah** menggabungkan kesederhanaan bacaan kitab 
 | `textSecondary` | `#475569` | Subjudul, metadata, arti bacaan (`7.23:1` di atas `#F8FAF9`) |
 | `border` | `#D1DBD6` | Garis pemisah tipis & tepi kartu |
 | `shadow` | `#064E3B` | Bayangan bernuansa emerald (bukan `#000000`) |
-| `accentGold` *(rencana Fase 2)* | `#B45309` | Aksen halus garis lengkung kubah / penanda waktu salat aktif |
+| `accentGold` | `#B45309` | Aksen emas: medali nomor ayat, penanda waktu salat aktif, aksen mushaf |
+| `heroOverlay` | `rgba(4, 78, 57, 0.78)` | Scrim di atas foto Hero agar teks terang selalu terbaca |
 
 ### Mode Gelap (Dark Mode - Nyaman Malam/Subuh)
 | Token | Hex | Peran & Rasio Kontras |
 |---|---|---|
 | `background` | `#0F172A` | Latar utama gelap (deep slate) |
+| `outerShellBg` | `#090E1A` | Latar luar shell pada viewport lebar |
 | `surface` | `#1E293B` | Permukaan navbar & kartu sekunder |
 | `card` | `#1E293B` | Permukaan kartu |
 | `primary` | `#34D399` | Emerald terang untuk teks/ikon aktif (`9.29:1` di atas `#0F172A`) |
@@ -36,6 +41,8 @@ Sistem desain **Aurod An-Nidhomiyyah** menggabungkan kesederhanaan bacaan kitab 
 | `textSecondary` | `#94A3B8` | Teks sekunder (`6.96:1` di atas `#0F172A`) |
 | `border` | `#334155` | Garis batas lembut antar kartu |
 | `shadow` | `#020617` | Bayangan gelap |
+| `accentGold` | `#F59E0B` | Aksen emas medali nomor ayat & penanda aktif |
+| `heroOverlay` | `rgba(2, 44, 34, 0.82)` | Scrim Hero mode gelap |
 
 ### Token Semantik Callout & Badge (Dual-Mode)
 - **Callout Sisipan / Catatan:** Light (`#ECFDF5` / border `#10B981` / teks `#065F46`), Dark (`#064E3B` / border `#10B981` / teks `#A7F3D0`).
@@ -43,21 +50,21 @@ Sistem desain **Aurod An-Nidhomiyyah** menggabungkan kesederhanaan bacaan kitab 
 - **Badge Instruksi (Warning):** Light (`#FEF3C7` / `#F59E0B` / `#92400E`), Dark (`#451A03` / `#D97706` / `#FDE68A`).
 - **Badge Wirid (Info):** Light (`#EFF6FF` / `#93C5FD` / `#1E40AF`), Dark (`#172554` / `#3B82F6` / `#BFDBFE`).
 - **Badge Parsial (Neutral):** Light (`#F1F5F9` / `#CBD5E1` / `#334155`), Dark (`#1E293B` / `#475569` / `#CBD5E1`).
-- **Hero Overlay Scrim *(rencana Fase 2)*:** Gradasi `rgba(4, 120, 87, 0.88)` ke `rgba(6, 95, 70, 0.94)` di atas foto pesantren agar teks putih `#F8FAF9` selalu terbaca jelas tanpa bergantung pada kecerahan foto.
+- **Hero Overlay Scrim:** Token `heroOverlay` (light `rgba(4, 78, 57, 0.78)`, dark `rgba(2, 44, 34, 0.82)`) di atas foto pesantren agar teks putih `#F8FAF9` selalu terbaca jelas tanpa bergantung pada kecerahan foto.
 
 ## 3. Tipografi & Arah Teks (Bidi/RTL)
 
 ### Font Family
-- **Arab:** 4 pilihan dari `constants/arabicFonts.ts` via `getArabicFontFamily(arabicFont, 'regular' | 'bold')` — Amiri (default; `Amiri-Regular` isi, `Amiri-Bold` judul), Scheherazade New, UthmanicHafs, LPMQ-IsepMisbah.
+- **Arab:** 4 pilihan dari `constants/arabicFonts.ts` via `getArabicFontFamily(arabicFont, 'regular' | 'bold')` — **Utsmani Madinah** (default; keluarga `UthmanicHafs`), **LPMQ Kemenag** (`LPMQ-IsepMisbah`, mushaf RI), **Scheherazade** (`ScheherazadeNew-Regular/Bold`), **Amiri** (`Amiri-Regular/Bold`). Hanya Scheherazade & Amiri yang punya varian bold terpisah.
 - **UI & Terjemahan Latin:** System sans-serif default (`San Francisco` di iOS, `Roboto` di Android, sistem sans di web).
 
 ### Aturan Skala & Line Height
-- **Ukuran Huruf Bacaan (User-Controlled):** `18px - 40px` (default `24px`, disimpan di `AsyncStorage`).
-- **Teks Arab Utama:** `fontSize = base + 4` (Yasin/Aurod) atau `base` (Tawassul/Tahlil), `lineHeight = Math.round(size * 1.85)`, wajib `writingDirection: 'rtl'` dan `textAlign: 'right'`.
+- **Ukuran Huruf Bacaan (User-Controlled):** `18px - 40px` (default `24px`, disimpan di `AsyncStorage`). **Pengecualian mode mushaf per-halaman:** ukuran huruf **otomatis pas layar** dan slider resize dimatikan di Pengaturan Bacaan (Bagian 6).
+- **Teks Arab Utama:** `fontSize = base + 4` (Yasin/Aurod) atau `base` (Tawassul/Tahlil); `lineHeight` bervariasi per permukaan (`±1.75x–1.95x`): mushaf per-halaman `1.9x` (Bagian 6), teks mengalir cadangan `1.95x`, permukaan lain `±1.75x–1.85x`. Wajib `writingDirection: 'rtl'` dan `textAlign: 'right'` (atau `justify` khusus teks mengalir).
 - **Teks Latin / Catatan:** `fontSize = Math.max(15, base - 2)`, `lineHeight = Math.round(size * 1.55)`, `writingDirection: 'ltr'`.
 - **Teks Terjemahan / Arti:** `fontSize = Math.max(14, base - 4)`, `lineHeight = Math.round(size * 1.55)`, `writingDirection: 'ltr'`.
 - **Angka Dinamis (Jam, Countdown, Jadwal Salat, Nomor Ayat, Tasbih):** Wajib memakai `fontVariant: ['tabular-nums']` agar angka tidak bergeser lebarnya saat detik/menit berubah.
-- **Proteksi Font Scaling OS:** Elemen UI sempit seperti label jadwal salat (`10-11px`) dan badge footer memakai batas `maxFontSizeMultiplier={1.25}` agar tidak terpotong di layar `320px`.
+- **Proteksi Font Scaling OS:** Label jadwal salat di `PrayerTimes` memakai batas `maxFontSizeMultiplier={1.2}` agar tidak terpotong di layar `320px`.
 
 ## 4. Spasi, Sudut & Grid Responsif (Mobile-First)
 
@@ -80,8 +87,38 @@ Sistem desain **Aurod An-Nidhomiyyah** menggabungkan kesederhanaan bacaan kitab 
 | **Tablet / Desktop Web** | `>= 768px` | `24px` | **Mobile-First App Shell:** Beranda terpusat dalam frame `maxWidth: 480px` (atau `520px` dengan border/elevasi halus di atas latar netral luar shell), dan halaman bacaan terpusat `maxWidth: 680px`. `Navbar`, konten, dan kontrol mengambang memakai lebar selaras agar tidak ada ikon terlempar ke tepi layar `1440px`. |
 
 ## 5. Ikonografi, Aset & Interaksi
-- **Ikon:** Menggunakan satu keluarga `lucide-react-native` (`strokeWidth` seragam `1.75` untuk UI, `2.0` untuk ikon navigasi). Dilarang menggunakan emoji Unicode di komponen UI yang terlihat pengguna.
-- **Touch Target:** Seluruh elemen interaktif (tombol navbar, kartu menu, tautan footer, chip navigasi ayat, tombol tasbih) wajib memiliki area sentuh minimal `44x44px` (via dimensi eksplisit atau `hitSlop`).
+- **Ikon:** Menggunakan satu keluarga `lucide-react-native` dengan `strokeWidth` bawaan pustaka (`2`) untuk ikon UI; ikon SVG kustom (rosette `AyahMarker`, ikon menu, ornamen) memakai stroke bervariasi (`±0.75–2.5`) menyesuaikan detailnya. Dilarang menggunakan emoji Unicode di komponen UI yang terlihat pengguna.
+- **Touch Target:** Seluruh elemen interaktif (tombol navbar, kartu menu, tautan footer, chip navigasi ayat, tombol tasbih, tombol toolbar mushaf) wajib memiliki area sentuh minimal `44x44px` (via dimensi eksplisit atau `hitSlop`).
 - **Safe Area:** Header atas dan kontrol bawah wajib memakai `useSafeAreaInsets()` agar tidak bertabrakan dengan notch/Dynamic Island atau gesture bar bawah HP.
-- **Motion:** Halus dan bermakna (`MOTION_INTENSITY: 3`), fokus pada umpan balik sentuh (`activeOpacity: 0.75`), transisi drawer/sheet pengatur huruf, dan progres ring tasbih. Menghormati `prefers-reduced-motion`.
+- **Motion:** Umpan balik sentuh via `activeOpacity` (`0.6–0.78` tergantung komponen), transisi sheet/modal (slide), dan animasi pager mushaf (`Animated`, timing ±240ms + spring balik — Bagian 6). Belum ada penanganan `prefers-reduced-motion` khusus; jangan dokumentasikan seolah sudah ada.
+- **Seleksi Teks Dimatikan di Area Baca:** Teks mushaf/bacaan memakai `selectable={false}` + `userSelect: 'none'` agar tekan-lama tidak memicu seleksi/copy bawaan browser/WebView (Bagian 6).
+
+## 6. Mode Mushaf Per Halaman (`app/quran/page/[page].tsx` + `MushafPageView`)
+Tampilan baca Al-Qur'an per halaman meniru mushaf cetak 15 baris dan perilaku NU Online. Berlaku untuk semua 604 halaman (data per-Juz, muat malas — lihat catatan arsitektur di bawah).
+
+### 6.1 Layout Full-Bleed
+- **Tanpa bingkai kartu:** mode mushaf tidak memakai border emas/radius/shadow (mode cadangan teks-mengalir tetap berbingkai).
+- **Padding horizontal total ±16dp** (konten `8` + frame `8` di layar <480dp) agar teks mendekati tepi layar; padding vertikal frame & badan halaman `4dp`.
+- **Header halaman di Navbar:** judul `Halaman {n}` dengan subtitle `{Juz} · {Nama Surah}` (`14px`, bold) — bukan baris terpisah di dalam halaman.
+
+### 6.2 Huruf Otomatis Pas Layar (Bukan Setting Pengguna)
+- Slider ukuran huruf **dimatikan** saat mode Per Halaman aktif (label menjadi "Otomatis") di Pengaturan Bacaan.
+- Ukuran huruf efektif = `min(fitLebarTerukur, fitTinggi)`: lebar kata diukur nyata sekali per halaman/Juz lalu baris terpadat **diskalakan tepat selebar layar** (lantai `12px`), dibatasi fit-tinggi agar 15 baris muat satu layar tanpa scroll. Rasio `lineHeight = 1.9x`.
+- **Kashida dari data:** posisi tatweel (ـ) tertanam di data dari teks uthmani Quran.com (posisi cetak Madinah, dipindahkan ke teks Kemenag saat build). Renderer hanya **memperpanjang tatweel yang sudah ada** di titik-titik itu proporsional terhadap sisa ruang baris (batas aman `85%` sisa, maks `60%` lebar baris) — tidak menebak titik baru.
+- **Justifikasi:** semua baris rata kanan-kiri penuh (kashida + space-between secukupnya). **Hanya baris terakhir halaman** yang boleh pendek alami rata kanan. Baris pendek di tengah halaman tetap dijustifikasi penuh.
+- **Nomor ayat:** satu medali rosette `AyahMarker` utuh (ornamen emas tunggal, ukuran `1.15x` huruf) — bukan glyph `﴿ ﴾`. Band nama surah tetap berupa pill terpusat.
+
+### 6.3 Interaksi: Ketuk vs Tekan Lama (Dipisah Tegas)
+- **Ketuk sekali di area baca = mode bersih (clean view):** Navbar dan toolbar hilang, tersisa hanya teks dan nomor halaman kecil di tengah bawah. Ketuk lagi memunculkannya. Mode bersih **dipertahankan antar-halaman**; ukuran teks tidak berubah; blok teks **terpusat vertikal** (center) saat bersih, seperti NU Online.
+- **Tekan lama kata ayat (±450ms, timer manual `onPressIn`) = sheet menu ayat:** Lihat Terjemah & Catatan, **Tandai Terakhir Dibaca**, **Simpan ke Bookmark**, Salin/Bagikan. Sengaja dipisah dari ketuk agar tidak pernah bertabrakan; timer manual dipakai karena `onLongPress` bawaan tidak andal di WebView/browser.
+
+### 6.4 Pager Geser RTL & Toolbar
+- **Swipe mengikuti jari** (bukan potongan halaman): halaman aktif bergeser bersama jari dan halaman tetangga tampil bersebelahan; lepas melewati ambang (±70dp dominan horizontal) animasi lanjut, di bawahnya spring balik.
+- **Arah baca Arab:** geser **kiri→kanan = halaman berikutnya**, kanan→kiri = sebelumnya. Di tepi mushaf (halaman 1/604) drag ke arah keluar tidak ditangkap.
+- **Toolbar bawah tetap** (pengganti BottomNav yang disembunyikan di halaman mushaf): ikon saja, target `44dp` — **Berikutnya di kiri (‹)**, bookmark, Baris per Ayat, Juz, **Sebelumnya di kanan (›)**. Ketuk tombol ikut menganimasikan geser searah. Label teks hanya lewat `accessibilityLabel`.
+- Tidak ada Footer/atribusi/banner kartu di halaman mushaf; info "mushaf 15 baris" tinggal di Pengaturan Bacaan.
+
+### 6.5 Catatan Arsitektur Data (Dampak Tampilan)
+- Data baris ada per file Juz: `constants/quran/mushaf/juz1.ts … juz30.ts`, dimuat malas via `getMushafLinesForPage()` (cache per Juz) — file Juz tetangga ikut termuat hanya saat preview swipe lintas batas. Sumber build: `scripts/build-mushaf-lines.mjs` (pemenggalan baris + posisi kashida dari Quran.com uthmani, teks Kemenag).
+- Konsekuensi tampilan: font/tema mengikuti pengaturan seperti biasa (teks dinamis, bukan gambar halaman) — medali ayat, pewarnaan bookmark, dan sheet ayat tetap berfungsi di atas layout 15 baris ini.
 
