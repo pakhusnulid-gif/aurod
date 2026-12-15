@@ -80,12 +80,16 @@ function buildSegments(ayahs: QuranAyah[]): PageSegment[] {
 export default function QuranPageScreen() {
   const { page: pageParam } = useLocalSearchParams<{ page?: string }>();
   const router = useRouter();
-  const { theme, fontSize, arabicFont, showTranslation, showLatin } = useTheme();
+  const { theme, fontSize, arabicFont, showTranslation, showLatin, quranViewMode } =
+    useTheme();
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const themeColors = colors[theme];
-  const arabicFontRegular = getArabicFontFamily(arabicFont, 'regular');
-  const arabicFontBold = getArabicFontFamily(arabicFont, 'bold');
+  // Mode per halaman mengunci font ke LPMQ Kemenag (standar mushaf RI),
+  // sama seperti slider ukuran yang dimatikan di mode ini.
+  const effectiveArabicFont = quranViewMode === 'page' ? 'lpmq' : arabicFont;
+  const arabicFontRegular = getArabicFontFamily(effectiveArabicFont, 'regular');
+  const arabicFontBold = getArabicFontFamily(effectiveArabicFont, 'bold');
 
   const pageNumber = Number(pageParam);
   const pageMeta = PAGE_BY_NUMBER[pageNumber];

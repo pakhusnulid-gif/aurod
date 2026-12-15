@@ -50,14 +50,15 @@ export function ReadingSettingsModal({
     setQuranViewMode,
   } = useTheme();
   const themeColors = colors[theme];
-  const previewFontFamily = getArabicFontFamily(arabicFont, 'regular');
+  // Mode per halaman: ukuran huruf otomatis pas layar (seperti NU Online),
+  // slider resize dimatikan, dan font dikunci ke LPMQ Kemenag.
+  const mushafAutoFit = showViewModeOption && quranViewMode === 'page';
+  const effectiveArabicFont = mushafAutoFit ? 'lpmq' : arabicFont;
+  const previewFontFamily = getArabicFontFamily(effectiveArabicFont, 'regular');
   const previewText =
-    arabicFont === 'lpmq'
+    effectiveArabicFont === 'lpmq'
       ? 'بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيْمِ'
       : 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ';
-  // Mode per halaman: ukuran huruf otomatis pas layar (seperti NU Online),
-  // slider resize dimatikan.
-  const mushafAutoFit = showViewModeOption && quranViewMode === 'page';
 
   return (
     <BottomSheet visible={visible} onClose={onClose} style={{ maxHeight: '88%' }}>
@@ -103,8 +104,8 @@ export function ReadingSettingsModal({
             {showViewModeOption && (
               <Text style={[styles.modeHint, { color: themeColors.textSecondary }]}>
                 Mode per halaman memakai mushaf 15 baris dengan pemenggalan baris
-                mengikuti mushaf cetak. Ukuran huruf otomatis pas layar, jadi
-                slider ukuran huruf dimatikan.
+                mengikuti mushaf cetak. Ukuran huruf otomatis pas layar dan font
+                terkunci LPMQ Kemenag, jadi slider & pilihan font dimatikan.
               </Text>
             )}
 
@@ -171,23 +172,30 @@ export function ReadingSettingsModal({
               <Text style={[styles.label, { color: themeColors.text }]}>
                 Jenis Font Arab
               </Text>
+              {mushafAutoFit ? (
+                <Text style={[styles.fontLockHint, { color: themeColors.textSecondary }]}>
+                  Terkunci ke LPMQ Kemenag di tampilan Per Halaman.
+                </Text>
+              ) : null}
               <View style={styles.fontGrid}>
                 {ARABIC_FONT_OPTIONS.map((option) => {
-                  const selected = arabicFont === option.key;
+                  const selected = effectiveArabicFont === option.key;
                   const optionFamily = getArabicFontFamily(option.key, 'regular');
                   return (
                     <TouchableOpacity
                       key={option.key}
+                      disabled={mushafAutoFit}
                       onPress={() => setArabicFont(option.key)}
                       activeOpacity={0.78}
                       accessibilityRole="button"
-                      accessibilityState={{ selected }}
+                      accessibilityState={{ selected, disabled: mushafAutoFit }}
                       accessibilityLabel={`Pilih font Arab ${option.label}`}
                       style={[
                         styles.fontCard,
                         {
                           backgroundColor: selected ? themeColors.calloutBg : themeColors.surface,
                           borderColor: selected ? themeColors.primary : themeColors.border,
+                          opacity: mushafAutoFit ? 0.45 : 1,
                         },
                       ]}
                     >
@@ -339,6 +347,11 @@ const styles = StyleSheet.create({
   previewArabic: {
     textAlign: 'center',
     writingDirection: 'rtl',
+  },
+  fontLockHint: {
+    fontSize: 12,
+    lineHeight: 17,
+    marginBottom: spacing.xs,
   },
   modeHint: {
     fontSize: 12,

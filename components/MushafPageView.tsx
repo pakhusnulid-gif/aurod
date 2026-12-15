@@ -228,6 +228,16 @@ export function MushafPageView({
       let fit = Math.floor((availableWidth * 0.94) / juzDenominator);
       if (heightFitFont != null) fit = Math.min(fit, heightFitFont);
       else if (!availableHeight) fit = Math.min(fit, fontSize);
+      // Denominator adalah persentil-90 per-Juz: halaman yang baris
+      // terpadatnya melebihi itu dikecilkan khusus halaman itu (dari
+      // pengukuran nyata) agar tidak overflow — halaman lain tetap seragam.
+      if (fitInfo?.lineSums?.length) {
+        const densest = Math.max(...fitInfo.lineSums);
+        const pageFit = Math.floor(
+          fitInfo.baseFont * (availableWidth / Math.max(1, densest))
+        );
+        fit = Math.min(fit, pageFit);
+      }
       return Math.max(12, fit);
     }
     if (!fitInfo) return baseFontSize;

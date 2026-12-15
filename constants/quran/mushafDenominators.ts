@@ -1,39 +1,40 @@
 /**
- * Denominator lebar baris terpadat per-Juz per font Arab, satuan em.
- * Dihitung dari shaped width HarfBuzz seluruh 604 halaman: lebar baris
- * terpadat di juz itu pada font-size 1px, termasuk lebar medali nomor ayat.
- * Dipakai MushafPageView untuk ukuran huruf yang seragam dalam satu juz:
- *   fontSize = min(availableWidth * 0.94 / denominator, fitTinggi)
+ * Denominator lebar baris per-Juz per font Arab, satuan em (persentil-90).
+ * Dihitung dari shaped width HarfBuzz seluruh 604 halaman: batas atas
+ * lebar yang dipakai 90% baris dalam juz itu (termasuk lebar medali nomor
+ * ayat). Baris yang lebih padat dari itu ditangani cap fit-per-halaman di
+ * MushafPageView. Rumus ukuran huruf seragam se-Juz:
+ *   fontSize = min(lebarTersedia * 0.94 / denominator, fitTinggi, fitHalaman)
  */
 export const MUSHAF_JUZ_DENOMINATORS: Record<number, Record<string, number>> = {
-  1: { uthmanic: 19.58, lpmq: 21.86, scheherazade: 21.74, amiri: 19.41 },
-  2: { uthmanic: 18.88, lpmq: 21.91, scheherazade: 21.92, amiri: 19.46 },
-  3: { uthmanic: 22.12, lpmq: 24.7, scheherazade: 24.29, amiri: 21.95 },
-  4: { uthmanic: 20.24, lpmq: 22.84, scheherazade: 21.86, amiri: 19.66 },
-  5: { uthmanic: 19.66, lpmq: 22.41, scheherazade: 22.3, amiri: 19.74 },
-  6: { uthmanic: 20.36, lpmq: 22.34, scheherazade: 21.66, amiri: 19.91 },
-  7: { uthmanic: 20.21, lpmq: 23.03, scheherazade: 22.23, amiri: 19.89 },
-  8: { uthmanic: 20.87, lpmq: 23.94, scheherazade: 22.12, amiri: 19.67 },
-  9: { uthmanic: 18.58, lpmq: 21.18, scheherazade: 19.79, amiri: 18.12 },
-  10: { uthmanic: 19.84, lpmq: 22.95, scheherazade: 23.24, amiri: 20.27 },
-  11: { uthmanic: 19.12, lpmq: 21.95, scheherazade: 20.43, amiri: 18.53 },
-  12: { uthmanic: 19.51, lpmq: 22.32, scheherazade: 21.33, amiri: 19.8 },
-  13: { uthmanic: 19.83, lpmq: 21.74, scheherazade: 21.13, amiri: 18.73 },
-  14: { uthmanic: 19.89, lpmq: 22.15, scheherazade: 21.91, amiri: 20.05 },
-  15: { uthmanic: 19.41, lpmq: 22.1, scheherazade: 21.87, amiri: 20.18 },
-  16: { uthmanic: 23.82, lpmq: 25.25, scheherazade: 24.61, amiri: 23.11 },
-  17: { uthmanic: 18.7, lpmq: 20.74, scheherazade: 20.67, amiri: 18.39 },
-  18: { uthmanic: 19.76, lpmq: 22.24, scheherazade: 21.85, amiri: 19.59 },
-  19: { uthmanic: 20.38, lpmq: 22.57, scheherazade: 21.89, amiri: 19.84 },
-  20: { uthmanic: 18.67, lpmq: 20.62, scheherazade: 19.58, amiri: 17.73 },
-  21: { uthmanic: 20.47, lpmq: 21.38, scheherazade: 21.49, amiri: 19.27 },
-  22: { uthmanic: 18.82, lpmq: 21.52, scheherazade: 20.78, amiri: 19.64 },
-  23: { uthmanic: 21.67, lpmq: 24.86, scheherazade: 23.18, amiri: 22.04 },
-  24: { uthmanic: 21.31, lpmq: 22.59, scheherazade: 21.82, amiri: 20.05 },
-  25: { uthmanic: 20.12, lpmq: 22.67, scheherazade: 22.6, amiri: 19.74 },
-  26: { uthmanic: 21.85, lpmq: 25.28, scheherazade: 24.0, amiri: 21.86 },
-  27: { uthmanic: 21.2, lpmq: 23.88, scheherazade: 22.57, amiri: 20.53 },
-  28: { uthmanic: 24.53, lpmq: 27.72, scheherazade: 24.62, amiri: 22.22 },
-  29: { uthmanic: 23.04, lpmq: 26.1, scheherazade: 24.93, amiri: 22.83 },
-  30: { uthmanic: 23.9, lpmq: 25.26, scheherazade: 24.97, amiri: 23.22 },
+  1: { uthmanic: 16.62, lpmq: 18.5, scheherazade: 17.78, amiri: 16.05 },
+  2: { uthmanic: 16.95, lpmq: 18.85, scheherazade: 18.38, amiri: 16.68 },
+  3: { uthmanic: 16.17, lpmq: 18.0, scheherazade: 17.57, amiri: 15.84 },
+  4: { uthmanic: 16.91, lpmq: 18.8, scheherazade: 17.95, amiri: 16.3 },
+  5: { uthmanic: 16.73, lpmq: 19.01, scheherazade: 17.86, amiri: 16.44 },
+  6: { uthmanic: 16.45, lpmq: 18.75, scheherazade: 17.94, amiri: 16.16 },
+  7: { uthmanic: 17.1, lpmq: 19.12, scheherazade: 18.43, amiri: 16.67 },
+  8: { uthmanic: 17.11, lpmq: 18.89, scheherazade: 18.0, amiri: 16.56 },
+  9: { uthmanic: 16.37, lpmq: 18.34, scheherazade: 17.56, amiri: 16.13 },
+  10: { uthmanic: 15.87, lpmq: 17.85, scheherazade: 17.25, amiri: 15.51 },
+  11: { uthmanic: 16.82, lpmq: 18.87, scheherazade: 18.07, amiri: 16.47 },
+  12: { uthmanic: 16.48, lpmq: 18.57, scheherazade: 18.01, amiri: 16.39 },
+  13: { uthmanic: 16.69, lpmq: 18.71, scheherazade: 18.22, amiri: 16.54 },
+  14: { uthmanic: 16.77, lpmq: 18.83, scheherazade: 18.05, amiri: 16.25 },
+  15: { uthmanic: 17.19, lpmq: 19.26, scheherazade: 18.63, amiri: 17.04 },
+  16: { uthmanic: 17.79, lpmq: 20.03, scheherazade: 19.41, amiri: 17.5 },
+  17: { uthmanic: 16.18, lpmq: 18.11, scheherazade: 17.58, amiri: 15.87 },
+  18: { uthmanic: 17.59, lpmq: 19.71, scheherazade: 18.84, amiri: 17.15 },
+  19: { uthmanic: 17.98, lpmq: 20.07, scheherazade: 19.24, amiri: 17.65 },
+  20: { uthmanic: 16.5, lpmq: 18.41, scheherazade: 17.54, amiri: 16.22 },
+  21: { uthmanic: 16.59, lpmq: 18.82, scheherazade: 17.85, amiri: 16.43 },
+  22: { uthmanic: 17.03, lpmq: 18.76, scheherazade: 18.21, amiri: 16.58 },
+  23: { uthmanic: 18.58, lpmq: 20.87, scheherazade: 20.17, amiri: 18.27 },
+  24: { uthmanic: 16.14, lpmq: 18.31, scheherazade: 17.62, amiri: 15.93 },
+  25: { uthmanic: 17.56, lpmq: 19.73, scheherazade: 18.94, amiri: 17.27 },
+  26: { uthmanic: 18.13, lpmq: 20.43, scheherazade: 19.61, amiri: 17.89 },
+  27: { uthmanic: 18.84, lpmq: 20.79, scheherazade: 20.02, amiri: 18.48 },
+  28: { uthmanic: 18.11, lpmq: 20.33, scheherazade: 19.25, amiri: 17.52 },
+  29: { uthmanic: 20.16, lpmq: 22.52, scheherazade: 21.83, amiri: 19.84 },
+  30: { uthmanic: 19.74, lpmq: 22.02, scheherazade: 21.3, amiri: 19.52 },
 };
