@@ -13,6 +13,7 @@ import {
 import { useRouter } from 'expo-router';
 import { ChevronRight, Download } from 'lucide-react-native';
 import {
+  QuranMenuIcon,
   YasinMenuIcon,
   AurodMenuIcon,
   TawassulMenuIcon,
@@ -21,6 +22,7 @@ import {
   WebKasanMenuIcon,
 } from '@/components/MenuColoredIcons';
 import { AppShell } from '@/components/AppShell';
+import { BottomNav } from '@/components/BottomNav';
 import { Navbar } from '@/components/Navbar';
 import { HeroKubah } from '@/components/HeroKubah';
 import { PrayerTimes } from '@/components/PrayerTimes';
@@ -36,7 +38,13 @@ import { getCurrentLocation, LocationData } from '@/utils/locationService';
 const SANAD_IMAGE = require('@/assets/images/sanad-kitab.jpg');
 const MAJELIS_IMAGE = require('@/assets/images/majelis-rutinan.jpg');
 
-type AppRoute = '/yasin' | '/aurod' | '/tawassul' | '/tahlil' | '/sholawat-fatih';
+type AppRoute =
+  | '/quran'
+  | '/yasin'
+  | '/aurod'
+  | '/tawassul'
+  | '/tahlil'
+  | '/sholawat-fatih';
 
 interface MenuItem {
   id: number;
@@ -125,6 +133,18 @@ const MENU_ITEMS: MenuItem[] = [
     bgDark: '#FFFFFF',
     borderDark: 'rgba(52, 211, 153, 0.55)',
   },
+  {
+    id: 7,
+    titleArabic: 'الْقُرْآنُ الْكَرِيْمُ',
+    titleLatin: "Al-Qur'an",
+    route: '/quran',
+    IconComponent: QuranMenuIcon,
+    accentColor: '#0F766E',
+    bgLight: '#F0FDFA',
+    borderLight: '#99F6E4',
+    bgDark: '#042F2E',
+    borderDark: 'rgba(45, 212, 191, 0.35)',
+  },
 ];
 
 const DEFAULT_LOCATION: LocationData = {
@@ -159,7 +179,11 @@ export default function HomeScreen() {
 
   const isCompactWidth = width < 390;
   const horizontalPad = isCompactWidth ? spacing.sm + 4 : spacing.md + 2;
-  const menuRows = [MENU_ITEMS.slice(0, 3), MENU_ITEMS.slice(3, 6)];
+  const menuRows = MENU_ITEMS.reduce<MenuItem[][]>((rows, item, index) => {
+    if (index % 3 === 0) rows.push([]);
+    rows[rows.length - 1].push(item);
+    return rows;
+  }, []);
 
   const handleMenuPress = (item: MenuItem) => {
     if (item.externalUrl) {
@@ -292,6 +316,12 @@ export default function HomeScreen() {
                       </TouchableOpacity>
                     );
                   })}
+                  {Array.from({ length: 3 - row.length }).map((_, spacerIndex) => (
+                    <View
+                      key={`grid-spacer-${rowIndex}-${spacerIndex}`}
+                      style={styles.gridSpacer}
+                    />
+                  ))}
                 </View>
               ))}
             </View>
@@ -394,6 +424,8 @@ export default function HomeScreen() {
         </View>
       </ScrollView>
 
+      <BottomNav />
+
       <PrayerDetailModal
         visible={prayerModalOpen}
         onClose={() => setPrayerModalOpen(false)}
@@ -463,6 +495,9 @@ const styles = StyleSheet.create({
   gridRow: {
     flexDirection: 'row',
     gap: spacing.sm,
+  },
+  gridSpacer: {
+    flex: 1,
   },
   gridCard: {
     flex: 1,

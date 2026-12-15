@@ -122,12 +122,38 @@ function isTubanCoordinates(latitude: number, longitude: number): boolean {
   );
 }
 
-function computeSunriseTime(latitude: number, longitude: number, date: Date): string {
-  const year = date.getFullYear();
-  const month = date.getMonth() + 1;
-  const day = date.getDate();
+// Jadwal Tuban memakai WIB (UTC+7) apa pun zona waktu perangkat. Windows
+// waktu "sekarang" digeser ke WIB lewat aritmetika UTC, tanpa Intl.
+function inFixedZone(date: Date, offsetHours: number): Date {
+  return new Date(date.getTime() + (offsetHours * 60 + date.getTimezoneOffset()) * 60000);
+}
+
+function useJakarta(
+  prayerTimes: PrayerTimesResult,
+  latitude?: number,
+  longitude?: number
+): boolean {
+  if (latitude !== undefined && longitude !== undefined) {
+    return isTubanCoordinates(latitude, longitude);
+  }
+  return prayerTimes.source === 'kemenag-tuban-2026';
+}
+
+function nowInZoneSeconds(now: Date, jakarta: boolean): number {
+  const zoned = jakarta ? inFixedZone(now, 7) : now;
+  return zoned.getHours() * 3600 + zoned.getMinutes() * 60 + zoned.getSeconds();
+}
+
+function computeSunriseTime(
+  latitude: number,
+  longitude: number,
+  partsDate: Date,
+  timezone: number
+): string {
+  const year = partsDate.getFullYear();
+  const month = partsDate.getMonth() + 1;
+  const day = partsDate.getDate();
   const jd = julianDay(year, month, day) - longitude / (15 * 24);
-  const timezone = -date.getTimezoneOffset() / 60;
   const offset = timezone - longitude / 15;
   const sunriseHour = sunAngleTime(0.833, 6 / 24, -1, jd, latitude) + offset;
   return timeToString(sunriseHour);
@@ -151,14 +177,21 @@ export function calculatePrayerTimes(
   };
 
   try {
-    const dateKey = formatDateKey(date);
-    if (isTubanCoordinates(latitude, longitude)) {
+    const tuban = isTubanCoordinates(latitude, longitude);
+    // Tanggal kalender untuk Tuban diambil dalam WIB, kecuali tanggal
+    // diminta tepat tengah malam lokal (pemilih tanggal di modal detail).
+    const isLocalMidnight =
+      date.getHours() === 0 && date.getMinutes() === 0 && date.getSeconds() === 0;
+    const partsDate = tuban && !isLocalMidnight ? inFixedZone(date, 7) : date;
+    const timezone = tuban ? 7 : -date.getTimezoneOffset() / 60;
+    const dateKey = formatDateKey(partsDate);
+    if (tuban) {
       const tubanEntry = TUBAN_PRAYER_SCHEDULE_2026[dateKey];
       if (tubanEntry) {
         return {
           imsak: tubanEntry[0],
           fajr: tubanEntry[1],
-          sunrise: computeSunriseTime(TUBAN_LAT, TUBAN_LNG, date),
+          sunrise: computeSunriseTime(TUBAN_LAT, TUBAN_LNG, partsDate, timezone),
           dhuha: tubanEntry[2],
           dhuhr: tubanEntry[3],
           asr: tubanEntry[4],
@@ -169,12 +202,11 @@ export function calculatePrayerTimes(
       }
     }
 
-    const year = date.getFullYear();
-    const month = date.getMonth() + 1;
-    const day = date.getDate();
+    const year = partsDate.getFullYear();
+    const month = partsDate.getMonth() + 1;
+    const day = partsDate.getDate();
 
     const jd = julianDay(year, month, day) - longitude / (15 * 24);
-    const timezone = -date.getTimezoneOffset() / 60;
     const offset = timezone - longitude / 15;
 
     let times = [5, 6, 6, 12, 13, 18, 18];
@@ -241,7 +273,7 @@ function parseMinutes(timeStr: string): number {
 }
 
 export function getCurrentPrayer(prayerTimes: PrayerTimesResult, now: Date = new Date()): string {
-  const currentMinutes = now.getHours() * 60 + now.getMinutes();
+  const currentMinutes = Math.floor(nowInZoneSeconds(now, useJakarta(prayerTimes)) / 60);
 
   const prayers = [
     { name: 'Subuh', time: prayerTimes.fajr },
@@ -263,9 +295,12 @@ export function getCurrentPrayer(prayerTimes: PrayerTimesResult, now: Date = new
 
 export function getNextPrayer(
   prayerTimes: PrayerTimesResult,
-  now: Date = new Date()
+  now: Date = new Date(),
+  latitude: number = TUBAN_LAT,
+  longitude: number = TUBAN_LNG
 ): { name: string; time: string } {
-  const currentMinutes = now.getHours() * 60 + now.getMinutes();
+  const jakarta = useJakarta(prayerTimes, latitude, longitude);
+  const currentMinutes = Math.floor(nowInZoneSeconds(now, jakarta) / 60);
 
   const prayers = [
     { name: 'Subuh', time: prayerTimes.fajr },
@@ -282,7 +317,10 @@ export function getNextPrayer(
     }
   }
 
-  return prayers[0];
+  // Sesudah Isya, salat berikutnya adalah Subuh besok — bukan Subuh hari ini.
+  const tomorrow = new Date(now);
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  return { name: 'Subuh', time: calculatePrayerTimes(latitude, longitude, tomorrow).fajr };
 }
 
 export function getNextPrayerCountdown(
@@ -291,8 +329,7 @@ export function getNextPrayerCountdown(
   latitude: number = TUBAN_LAT,
   longitude: number = TUBAN_LNG
 ): NextPrayerCountdown {
-  const currentSeconds =
-    now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
+  const currentSeconds = nowInZoneSeconds(now, useJakarta(prayerTimes, latitude, longitude));
 
   const prayers = [
     { name: 'Subuh', time: prayerTimes.fajr },

@@ -109,7 +109,112 @@ export const YasinMenuIcon: React.FC<IconProps> = ({ size = 42 }) => {
 };
 
 /**
- * 2. Aurod Annidhomiyyah Icon
+ * 2. Al-Qur'an Icon
+ * Desain: Sampul mushaf tertutup dengan bingkai emas, ornamen bintang delapan,
+ * pita pembatas merah, serta bulan-bulan sabit di atasnya.
+ * Sengaja berbeda siluet dari ikon Yasin (mushaf terbuka di atas rehal).
+ */
+export const QuranMenuIcon: React.FC<IconProps> = ({ size = 42 }) => {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 64 64" fill="none">
+      <Defs>
+        {/* Gradien Sampul Hijau Toska */}
+        <SvgLinearGradient id="quranCoverGrad" x1="0" y1="0" x2="1" y2="1">
+          <Stop offset="0%" stopColor="#0D9488" />
+          <Stop offset="100%" stopColor="#115E59" />
+        </SvgLinearGradient>
+        {/* Gradien Emas Ornamen */}
+        <SvgLinearGradient id="quranGoldGrad" x1="0" y1="0" x2="1" y2="1">
+          <Stop offset="0%" stopColor="#FDE047" />
+          <Stop offset="100%" stopColor="#B45309" />
+        </SvgLinearGradient>
+      </Defs>
+
+      {/* Sisi Tebal Sampul (Kesan 3D) */}
+      <Rect x="17" y="21" width="34" height="36" rx="6" fill="#042F2E" />
+
+      {/* Sampul Depan */}
+      <Rect x="13" y="17.5" width="34" height="36" rx="6" fill="url(#quranCoverGrad)" />
+
+      {/* Bingkai Emas */}
+      <Rect
+        x="17.4"
+        y="22"
+        width="25.2"
+        height="27"
+        rx="3"
+        fill="none"
+        stroke="url(#quranGoldGrad)"
+        strokeWidth="1.6"
+      />
+
+      {/* Ornamen Sudut Bingkai */}
+      <Circle cx="19.6" cy="24.2" r="0.9" fill="#FDE047" />
+      <Circle cx="40.4" cy="24.2" r="0.9" fill="#FDE047" />
+      <Circle cx="19.6" cy="46.8" r="0.9" fill="#FDE047" />
+      <Circle cx="40.4" cy="46.8" r="0.9" fill="#FDE047" />
+
+      {/* Medali Bintang Delapan */}
+      <Path
+        d="M30 26.4 L33.4 32.1 L39.1 35.5 L33.4 38.9 L30 44.6 L26.6 38.9 L20.9 35.5 L26.6 32.1 Z"
+        fill="url(#quranGoldGrad)"
+      />
+      <Circle cx="30" cy="35.5" r="2.4" fill="#FFFBEB" />
+
+      {/* Pita Pembatas Merah */}
+      <Path d="M38 53.5 V61 L40.7 58.8 L43.4 61 V53.5 Z" fill="#B91C1C" />
+
+      {/* Bulan Sabit Emas */}
+      <G transform="translate(10.6,1.6) scale(0.62)">
+        <Path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" fill="url(#quranGoldGrad)" />
+      </G>
+
+      {/* Bintang Emas */}
+      <Path
+        d="M36 5.2 L37.1 8.2 L40.2 8.4 L37.9 10.4 L38.7 13.4 L36 11.7 L33.3 13.4 L34.1 10.4 L31.8 8.4 L34.9 8.2 Z"
+        fill="url(#quranGoldGrad)"
+      />
+    </Svg>
+  );
+};
+
+/**
+ * Ikon kecil Al-Qur'an untuk navigasi bawah (mushaf tertutup + bulan sabit).
+ * Warna mengikuti `color` agar konsisten dengan state aktif/tidak aktif.
+ */
+export const QuranNavIcon: React.FC<{ size?: number; color?: string }> = ({
+  size = 21,
+  color = '#0F766E',
+}) => {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      {/* Sampul Mushaf */}
+      <Rect
+        x="5"
+        y="8.5"
+        width="14"
+        height="13"
+        rx="2.2"
+        stroke={color}
+        strokeWidth="1.7"
+      />
+
+      {/* Punggung Sampul */}
+      <Path d="M8.6 8.5 V21.5" stroke={color} strokeWidth="1.5" opacity={0.5} />
+
+      {/* Ornamen Bintang */}
+      <Path d="M12.5 12.4 L14.2 15.1 L12.5 17.8 L10.8 15.1 Z" fill={color} />
+
+      {/* Bulan Sabit */}
+      <G transform="translate(12.2,-0.4) scale(0.4)">
+        <Path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" fill={color} />
+      </G>
+    </Svg>
+  );
+};
+
+/**
+ * 3. Aurod Annidhomiyyah Icon
  * Desain: Kitab Aurod Toska/Emerald berhias kaligrafi emas dengan lingkaran tasbih mutiara bercahaya
  * Terinspirasi dari nuansa wirid dan maulid NU Online
  */

@@ -115,6 +115,8 @@ Gunakan daftar ini agar revisi berikutnya dapat langsung dieksekusi tanpa perlu 
 | **Hero Kubah, Hitung Mundur Salat, Pasaran Jawa** | `components/HeroKubah.tsx`, `utils/prayerTimes.ts`, `utils/pasaranJawa.ts` |
 | **Modal Detail Jadwal Salat (8 Waktu)** | `components/PrayerDetailModal.tsx` |
 | **Menu Utama Beranda & Profil Pesantren** | `app/index.tsx` |
+| **Layar Al-Qur'an (surah, juz, per halaman)** | `app/quran/`, `components/QuranAyahCard.tsx`, `components/BottomNav.tsx` |
+| **Data Al-Qur'an Kemenag (mushaf pojok)** | `assets/data/quran/`, `constants/quran/`, `scripts/build-quran-data.mjs` |
 | **Warna, Spacing, dan Gaya Global** | `constants/theme.ts` |
 | **Pengaturan Web PWA (Nama App, Icon, Service Worker)** | `app/+html.tsx`, `public/manifest.json`, `public/sw.js`, `app.json` |
 

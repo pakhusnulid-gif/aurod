@@ -8,6 +8,7 @@ import {
 } from 'react-native';
 import Svg, { Path, Polygon, Line, Circle, Rect } from 'react-native-svg';
 import { AppShell } from '@/components/AppShell';
+import { BottomNav } from '@/components/BottomNav';
 import { Navbar } from '@/components/Navbar';
 import { ReadingSettingsModal } from '@/components/ReadingSettingsModal';
 import { TasbihModal } from '@/components/TasbihModal';
@@ -281,6 +282,8 @@ export default function SholawatFatihScreen() {
 
         <Footer />
       </ScrollView>
+
+      <BottomNav />
 
       <ReadingSettingsModal
         visible={settingsOpen}

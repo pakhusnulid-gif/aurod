@@ -60,6 +60,10 @@ function RootLayoutContent() {
     <>
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="index" />
+        <Stack.Screen name="quran/index" />
+        <Stack.Screen name="quran/[surah]" />
+        <Stack.Screen name="quran/juz/[juz]" />
+        <Stack.Screen name="quran/page/[page]" />
         <Stack.Screen name="yasin" />
         <Stack.Screen name="aurod" />
         <Stack.Screen name="tawassul" />

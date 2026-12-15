@@ -1,7 +1,8 @@
-const CACHE_NAME = 'aurod-anidhomiyyah-v7';
+const CACHE_NAME = 'aurod-anidhomiyyah-v9';
 const PRECACHE_URLS = [
   '/',
   '/index.html',
+  '/quran',
   '/yasin',
   '/aurod',
   '/tawassul',
@@ -62,6 +63,13 @@ async function handleNavigationRequest(request) {
     const networkResponse = await fetch(request);
     if (networkResponse && networkResponse.status === 200 && networkResponse.type === 'basic') {
       cache.put(request, networkResponse.clone());
+      return networkResponse;
+    }
+    // Static hosts without SPA rewrites answer deep links (e.g. /quran/1) with 404.
+    // Fall back to the app shell so expo-router can resolve the path client-side.
+    if (networkResponse && networkResponse.status === 404) {
+      const shell = await cache.match('/index.html');
+      if (shell) return shell;
     }
     return networkResponse;
   } catch {

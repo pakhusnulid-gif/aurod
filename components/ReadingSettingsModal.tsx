@@ -28,6 +28,7 @@ interface ReadingSettingsModalProps {
   onClose: () => void;
   showTranslationOption?: boolean;
   showLatinOption?: boolean;
+  showViewModeOption?: boolean;
 }
 
 export function ReadingSettingsModal({
@@ -35,6 +36,7 @@ export function ReadingSettingsModal({
   onClose,
   showTranslationOption = true,
   showLatinOption = false,
+  showViewModeOption = false,
 }: ReadingSettingsModalProps) {
   const {
     theme,
@@ -46,6 +48,8 @@ export function ReadingSettingsModal({
     setShowTranslation,
     showLatin,
     setShowLatin,
+    quranViewMode,
+    setQuranViewMode,
   } = useTheme();
   const insets = useSafeAreaInsets();
   const themeColors = colors[theme];
@@ -268,6 +272,48 @@ export function ReadingSettingsModal({
                 />
               </View>
             )}
+          {showViewModeOption && (
+            <View style={[styles.toggleRow, { borderTopColor: themeColors.border }]}> 
+              <View style={styles.toggleLabelWrap}>
+                <Text style={[styles.toggleLabel, { color: themeColors.text }]}>
+                  Tampilan Utama Al-Qur&apos;an
+                </Text>
+                <Text style={[styles.toggleHint, { color: themeColors.textSecondary }]}>
+                  Pilih saat membuka surah dari daftar
+                </Text>
+              </View>
+              <View style={[styles.segment, { borderColor: themeColors.border }]}>
+                {([
+                  { key: 'page', label: 'Per Halaman' },
+                  { key: 'ayah', label: 'Per Ayat' },
+                ] as const).map((option) => {
+                  const selected = quranViewMode === option.key;
+                  return (
+                    <TouchableOpacity
+                      key={option.key}
+                      onPress={() => setQuranViewMode(option.key)}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected }}
+                      style={[
+                        styles.segmentItem,
+                        selected && { backgroundColor: themeColors.primary },
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.segmentText,
+                          { color: selected ? themeColors.onPrimary : themeColors.textSecondary },
+                        ]}
+                      >
+                        {option.label}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            </View>
+          )}
+
           </ScrollView>
         </Pressable>
       </Pressable>
@@ -411,5 +457,21 @@ const styles = StyleSheet.create({
   toggleHint: {
     fontSize: 12,
     marginTop: 2,
+  },
+  segment: {
+    flexDirection: 'row',
+    borderWidth: 1,
+    borderRadius: borderRadius.md,
+    padding: 2,
+    gap: 2,
+  },
+  segmentItem: {
+    paddingHorizontal: spacing.xs + 2,
+    paddingVertical: 6,
+    borderRadius: borderRadius.sm,
+  },
+  segmentText: {
+    fontSize: 11.5,
+    fontWeight: '700',
   },
 });

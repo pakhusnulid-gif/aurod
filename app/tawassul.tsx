@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, useWindowDimensions } from 'react-native';
 import { Repeat } from 'lucide-react-native';
 import { AppShell } from '@/components/AppShell';
+import { BottomNav } from '@/components/BottomNav';
 import { Navbar } from '@/components/Navbar';
 import { ReadingSettingsModal } from '@/components/ReadingSettingsModal';
 import { TasbihModal } from '@/components/TasbihModal';
@@ -87,6 +88,8 @@ export default function TawassulScreen() {
 
         <Footer />
       </ScrollView>
+
+      <BottomNav />
 
       <ReadingSettingsModal
         visible={settingsOpen}

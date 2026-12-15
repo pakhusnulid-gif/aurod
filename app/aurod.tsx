@@ -10,6 +10,7 @@ import {
 import { useLocalSearchParams } from 'expo-router';
 import { Repeat } from 'lucide-react-native';
 import { AppShell } from '@/components/AppShell';
+import { BottomNav } from '@/components/BottomNav';
 import { Navbar } from '@/components/Navbar';
 import { ReadingSettingsModal } from '@/components/ReadingSettingsModal';
 import { TasbihModal } from '@/components/TasbihModal';
@@ -435,6 +436,8 @@ export default function AurodScreen() {
 
         <Footer />
       </ScrollView>
+
+      <BottomNav active="aurod" />
 
       <ReadingSettingsModal
         visible={settingsOpen}

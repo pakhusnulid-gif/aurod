@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import { ChevronRight } from 'lucide-react-native';
 import { AppShell } from '@/components/AppShell';
+import { BottomNav } from '@/components/BottomNav';
 import { Navbar } from '@/components/Navbar';
 import { ReadingSettingsModal } from '@/components/ReadingSettingsModal';
 import { TasbihModal } from '@/components/TasbihModal';
@@ -176,6 +177,8 @@ export default function TahlilScreen() {
 
         <Footer />
       </ScrollView>
+
+      <BottomNav />
 
       <ReadingSettingsModal
         visible={settingsOpen}

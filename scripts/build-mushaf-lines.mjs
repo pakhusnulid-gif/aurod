@@ -1,0 +1,198 @@
+/**
+ * Build peta baris mushaf (15 baris per halaman) untuk pratinjau mode mushaf.
+ *
+ * Sumber pemenggalan baris: API Quran.com (`line_number` per kata, 1-15).
+ * Sumber teks tetap: data Kemenag lokal di `assets/data/quran/*.json`.
+ *
+ * Jalankan: node scripts/build-mushaf-lines.mjs
+ * (Opsional) ubah daftar halaman lewat argumen: node scripts/build-mushaf-lines.mjs 1 2 3
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+
+const ROOT = process.cwd();
+const DATA_DIR = path.join(ROOT, 'assets/data/quran');
+const OUT_FILE = path.join(ROOT, 'constants/quran/mushafLines.ts');
+
+const DEFAULT_PAGES = [1, 2, 3, 4, 50, 100, 262, 565, 604];
+const pages = process.argv.slice(2).map(Number).filter(Number.isFinite);
+const targetPages = pages.length > 0 ? pages : DEFAULT_PAGES;
+
+const surahCache = new Map();
+
+function getKemenagAyah(surahId, ayahNumber) {
+  if (!surahCache.has(surahId)) {
+    const file = path.join(DATA_DIR, `${surahId}.json`);
+    surahCache.set(surahId, JSON.parse(fs.readFileSync(file, 'utf8')));
+  }
+  return surahCache.get(surahId).find((item) => item.a === ayahNumber) || null;
+}
+
+/** Normalisasi kata Arab untuk pencocokan antar sumber. */
+function normalizeWord(word) {
+  return word
+    .replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640\u200E\u200F]/g, '')
+    .replace(/[\u061B-\u061F\u060C\u066B-\u066D\u06D4()[\]{}<>«»،؛؟.:!-]/g, '')
+    .replace(/[ٱأإآ]/g, 'ا')
+    .replace(/ى/g, 'ي')
+    .replace(/ؤ/g, 'و')
+    .replace(/ئ/g, 'ي')
+    .replace(/\s+/g, '')
+    .trim();
+}
+
+/** Pecah jadi token; tanda waqf berdiri sendiri ditempel ke kata sebelumnya. */
+function tokenize(text) {
+  const raw = text.split(/\s+/).filter(Boolean);
+  const tokens = [];
+  for (const word of raw) {
+    const norm = normalizeWord(word);
+    if (!norm) {
+      if (tokens.length > 0) tokens[tokens.length - 1].text += ` ${word}`;
+      continue;
+    }
+    tokens.push({ text: word, norm });
+  }
+  return tokens;
+}
+
+async function fetchPage(pageNumber) {
+  const url =
+    `https://api.quran.com/api/v4/verses/by_page/${pageNumber}` +
+    '?words=true&word_fields=line_number,text_uthmani&per_page=50';
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`HTTP ${res.status} untuk halaman ${pageNumber}`);
+  const json = await res.json();
+  return json.verses || [];
+}
+
+/** Susun baris: array 15 baris, tiap baris berisi kata {s,a,t,e}. */
+function buildLines(verses) {
+  const lines = Array.from({ length: 15 }, () => []);
+  const stats = { exact: 0, aligned: 0, unmatched: 0, failed: [] };
+
+  for (const verse of verses) {
+    const [surahRaw, ayahRaw] = verse.verse_key.split(':');
+    const surahId = Number(surahRaw);
+    const ayahNumber = Number(ayahRaw);
+    const ayah = getKemenagAyah(surahId, ayahNumber);
+    if (!ayah) continue;
+
+    const qWords = (verse.words || [])
+      .filter((w) => w.char_type_name === 'word')
+      .map((w) => ({
+        norm: normalizeWord(w.text_uthmani || ''),
+        line: Math.min(15, Math.max(1, w.line_number || 1)),
+      }))
+      .filter((w) => w.norm.length > 0);
+
+    const kTokens = tokenize(ayah.ar);
+    if (qWords.length === 0 || kTokens.length === 0) continue;
+
+    let cursor = 0;
+    let assigned = 0;
+    let lastLine = qWords[0].line;
+
+    for (const qWord of qWords) {
+      let found = -1;
+      for (let i = cursor; i < kTokens.length; i += 1) {
+        if (kTokens[i].norm === qWord.norm) {
+          found = i;
+          break;
+        }
+      }
+      if (found < 0) {
+        stats.unmatched += 1;
+        continue;
+      }
+      for (let i = cursor; i <= found; i += 1) {
+        lines[qWord.line - 1].push({
+          s: surahId,
+          a: ayahNumber,
+          t: kTokens[i].text,
+          e: 0,
+        });
+        assigned += 1;
+      }
+      lastLine = qWord.line;
+      cursor = found + 1;
+    }
+
+    // Sisa kata yang tidak ketemu padanannya: ikut baris terakhir yang dipakai.
+    for (let i = cursor; i < kTokens.length; i += 1) {
+      lines[lastLine - 1].push({ s: surahId, a: ayahNumber, t: kTokens[i].text, e: 0 });
+      assigned += 1;
+    }
+
+    const lastLineWords = lines[lastLine - 1];
+    for (let i = lastLineWords.length - 1; i >= 0; i -= 1) {
+      if (lastLineWords[i].s === surahId && lastLineWords[i].a === ayahNumber) {
+        lastLineWords[i].e = 1;
+        break;
+      }
+    }
+
+    if (assigned === kTokens.length && kTokens.length === qWords.length) stats.exact += 1;
+    else if (assigned === kTokens.length) stats.aligned += 1;
+    else stats.failed.push(`${surahId}:${ayahNumber}`);
+  }
+
+  return { lines, stats };
+}
+
+function main() {
+  (async () => {
+    const result = [];
+
+    for (const pageNumber of targetPages) {
+      const verses = await fetchPage(pageNumber);
+      const { lines, stats } = buildLines(verses);
+      result.push({ page: pageNumber, lines });
+      const used = lines.filter((line) => line.length > 0).length;
+      console.log(
+        `Halaman ${String(pageNumber).padStart(3)}: ${used} baris, ` +
+          `${stats.exact} ayat persis, ${stats.aligned} selaras, ` +
+          `kata tak cocok ${stats.unmatched}` +
+          (stats.failed.length ? `, gagal: ${stats.failed.join(', ')}` : '')
+      );
+    }
+
+    // Gabungkan dengan halaman yang sudah ada: menjalankan script dengan
+    // daftar halaman tertentu tidak boleh menghapus halaman lain.
+    const merged = new Map();
+    if (fs.existsSync(OUT_FILE)) {
+      for (const line of fs.readFileSync(OUT_FILE, 'utf8').split('\n')) {
+        const match = line.match(/^\s*(\d+): (.*),?$/);
+        if (match) merged.set(Number(match[1]), match[2].replace(/,$/, ''));
+      }
+    }
+    for (const { page, lines } of result) {
+      merged.set(page, JSON.stringify(lines));
+    }
+
+    const serialized = [...merged.entries()]
+      .sort(([a], [b]) => a - b)
+      .map(([page, linesJson]) => `  ${page}: ${linesJson},`)
+      .join('\n');
+
+    const file = `import type { MushafLine } from './types';
+
+/**
+ * Peta baris mushaf 15 baris (pratinjau).
+ * Dihasilkan oleh scripts/build-mushaf-lines.mjs — jangan diedit manual.
+ * Pemenggalan baris: Quran.com. Teks: Kemenag RI.
+ */
+export const MUSHAF_LINES: Record<number, MushafLine[]> = {
+${serialized}
+};
+`;
+
+    fs.writeFileSync(OUT_FILE, file);
+    console.log(`\nDitulis: ${path.relative(ROOT, OUT_FILE)}`);
+  })().catch((error) => {
+    console.error(error);
+    process.exit(1);
+  });
+}
+
+main();

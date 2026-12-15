@@ -8,6 +8,7 @@ import {
 } from '@/constants/arabicFonts';
 
 type Theme = 'light' | 'dark';
+export type QuranViewMode = 'page' | 'ayah';
 
 interface ThemeContextType {
   theme: Theme;
@@ -20,6 +21,8 @@ interface ThemeContextType {
   setShowTranslation: (value: boolean) => void;
   showLatin: boolean;
   setShowLatin: (value: boolean) => void;
+  quranViewMode: QuranViewMode;
+  setQuranViewMode: (mode: QuranViewMode) => void;
 }
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
@@ -35,6 +38,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [arabicFont, setArabicFontState] = useState<ArabicFontKey>(DEFAULT_ARABIC_FONT);
   const [showTranslation, setShowTranslationState] = useState(true);
   const [showLatin, setShowLatinState] = useState(true);
+  const [quranViewMode, setQuranViewModeState] = useState<QuranViewMode>('page');
 
   useEffect(() => {
     let isMounted = true;
@@ -81,6 +85,14 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       })
       .catch(() => {});
 
+    AsyncStorage.getItem('quranViewMode')
+      .then((saved) => {
+        if (isMounted && (saved === 'page' || saved === 'ayah')) {
+          setQuranViewModeState(saved);
+        }
+      })
+      .catch(() => {});
+
     return () => {
       isMounted = false;
     };
@@ -115,6 +127,11 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     AsyncStorage.setItem('showLatin', String(value)).catch(() => {});
   };
 
+  const setQuranViewMode = (mode: QuranViewMode) => {
+    setQuranViewModeState(mode);
+    AsyncStorage.setItem('quranViewMode', mode).catch(() => {});
+  };
+
   return (
     <ThemeContext.Provider
       value={{
@@ -128,6 +145,8 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
         setShowTranslation,
         showLatin,
         setShowLatin,
+        quranViewMode,
+        setQuranViewMode,
       }}
     >
       {children}

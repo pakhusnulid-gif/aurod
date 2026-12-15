@@ -47,19 +47,24 @@ export async function getCurrentLocation(): Promise<LocationData> {
 
     const { latitude, longitude } = location.coords;
 
-    const geocode = await Location.reverseGeocodeAsync({
-      latitude,
-      longitude,
-    });
-
-    if (geocode && geocode.length > 0) {
-      const address = geocode[0];
-      return {
+    // Geocode gagal (mis. offline) tidak boleh membuang koordinat GPS valid.
+    try {
+      const geocode = await Location.reverseGeocodeAsync({
         latitude,
         longitude,
-        city: address.city || address.subregion || 'Unknown',
-        region: address.region || address.country || 'Unknown',
-      };
+      });
+
+      if (geocode && geocode.length > 0) {
+        const address = geocode[0];
+        return {
+          latitude,
+          longitude,
+          city: address.city || address.subregion || 'Unknown',
+          region: address.region || address.country || 'Unknown',
+        };
+      }
+    } catch (error) {
+      console.error('Error reverse-geocoding location:', error);
     }
 
     return {

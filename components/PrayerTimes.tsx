@@ -20,15 +20,21 @@ interface PrayerTimesProps {
   onOpenDetail?: () => void;
 }
 
-function buildPrayerList(times: PrayerTimesResult): PrayerTime[] {
-  const nextPrayer = getNextPrayer(times);
+function buildPrayerList(
+  times: PrayerTimesResult,
+  latitude: number = -6.8976,
+  longitude: number = 112.0478
+): PrayerTime[] {
+  const nextPrayer = getNextPrayer(times, new Date(), latitude, longitude);
+  const isNext = (name: string, time: string) =>
+    nextPrayer.name === name && nextPrayer.time === time;
 
   return [
-    { name: 'Subuh', time: times.fajr, isNext: nextPrayer.name === 'Subuh' },
-    { name: 'Dzuhur', time: times.dhuhr, isNext: nextPrayer.name === 'Dzuhur' },
-    { name: 'Ashar', time: times.asr, isNext: nextPrayer.name === 'Ashar' },
-    { name: 'Maghrib', time: times.maghrib, isNext: nextPrayer.name === 'Maghrib' },
-    { name: 'Isya', time: times.isha, isNext: nextPrayer.name === 'Isya' },
+    { name: 'Subuh', time: times.fajr, isNext: isNext('Subuh', times.fajr) },
+    { name: 'Dzuhur', time: times.dhuhr, isNext: isNext('Dzuhur', times.dhuhr) },
+    { name: 'Ashar', time: times.asr, isNext: isNext('Ashar', times.asr) },
+    { name: 'Maghrib', time: times.maghrib, isNext: isNext('Maghrib', times.maghrib) },
+    { name: 'Isya', time: times.isha, isNext: isNext('Isya', times.isha) },
   ];
 }
 
@@ -46,7 +52,7 @@ export function PrayerTimes({ onOpenDetail }: PrayerTimesProps) {
     const refreshPrayerTimes = () => {
       const times = calculatePrayerTimes(activeCoords.latitude, activeCoords.longitude, new Date());
       if (isMounted) {
-        setPrayerTimes(buildPrayerList(times));
+        setPrayerTimes(buildPrayerList(times, activeCoords.latitude, activeCoords.longitude));
       }
     };
 

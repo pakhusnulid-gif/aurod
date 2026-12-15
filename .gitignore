@@ -1,6 +1,9 @@
 # dependencies
 node_modules/
 
+# downloaded Qur'an source (generated app data lives in assets/data/quran)
+quran-json-kemenag/
+
 # expo
 .expo/
 dist/

@@ -81,7 +81,17 @@ export function PrayerDetailModal({
   const todayTimes = calculatePrayerTimes(latitude, longitude, now);
   const countdown = getNextPrayerCountdown(todayTimes, now, latitude, longitude);
   const viewingToday = isSameDay(selectedDate, now);
-  const nextPrayerToday = viewingToday ? getNextPrayer(times, now).name : '';
+  const nextPrayer = viewingToday ? getNextPrayer(times, now, latitude, longitude) : null;
+  const todayTimeByName: Record<string, string> = {
+    Subuh: times.fajr,
+    Dzuhur: times.dhuhr,
+    Ashar: times.asr,
+    Maghrib: times.maghrib,
+    Isya: times.isha,
+  };
+  // Sesudah Isya berikutnya adalah Subuh besok; jangan tandai baris Subuh hari ini.
+  const nextPrayerToday =
+    nextPrayer && nextPrayer.time === todayTimeByName[nextPrayer.name] ? nextPrayer.name : '';
 
   const shiftDay = (delta: number) => {
     setSelectedDate((prev) => {

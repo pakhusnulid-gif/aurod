@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import { MoreVertical, Repeat, Info, ArrowDown, ChevronRight, ChevronLeft, Check } from 'lucide-react-native';
 import { AppShell } from '@/components/AppShell';
+import { BottomNav } from '@/components/BottomNav';
 import { Navbar } from '@/components/Navbar';
 import { ReadingSettingsModal } from '@/components/ReadingSettingsModal';
 import { TasbihModal } from '@/components/TasbihModal';
@@ -647,6 +648,8 @@ export default function YasinScreen() {
 
         <Footer />
       </ScrollView>
+
+      <BottomNav active="yasin" />
 
       <ReadingSettingsModal
         visible={settingsOpen}
