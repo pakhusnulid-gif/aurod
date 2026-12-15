@@ -14,11 +14,8 @@ import {
   ChevronLeft,
   ChevronRight,
   MapPin,
-  Moon,
-  Sunrise,
-  Sun,
-  Sunset,
 } from 'lucide-react-native';
+import { PrayerTimeIcon } from '@/components/PrayerTimeIcon';
 import { useTheme } from '@/contexts/ThemeContext';
 import { colors, spacing, borderRadius } from '@/constants/theme';
 import {
@@ -112,14 +109,14 @@ export function PrayerDetailModal({
   const hijriString = formatHijriDate(gregorianToHijri(selectedDate));
 
   const rows = [
-    { key: 'Imsak', label: 'Imsak', time: times.imsak, icon: Moon },
-    { key: 'Subuh', label: 'Subuh', time: times.fajr, icon: Moon },
-    { key: 'Terbit', label: 'Terbit', time: times.sunrise, icon: Sunrise },
-    { key: 'Dhuha', label: 'Dhuha', time: times.dhuha, icon: Sun },
-    { key: 'Dzuhur', label: 'Dzuhur', time: times.dhuhr, icon: Sun },
-    { key: 'Ashar', label: 'Ashar', time: times.asr, icon: Sun },
-    { key: 'Maghrib', label: 'Maghrib', time: times.maghrib, icon: Sunset },
-    { key: 'Isya', label: 'Isya', time: times.isha, icon: Moon },
+    { key: 'Imsak', label: 'Imsak', time: times.imsak },
+    { key: 'Subuh', label: 'Subuh', time: times.fajr },
+    { key: 'Terbit', label: 'Terbit', time: times.sunrise },
+    { key: 'Dhuha', label: 'Dhuha', time: times.dhuha },
+    { key: 'Dzuhur', label: 'Dzuhur', time: times.dhuhr },
+    { key: 'Ashar', label: 'Ashar', time: times.asr },
+    { key: 'Maghrib', label: 'Maghrib', time: times.maghrib },
+    { key: 'Isya', label: 'Isya', time: times.isha },
   ];
 
   const sourceLabel =
@@ -273,7 +270,6 @@ export function PrayerDetailModal({
 
             <View style={styles.listCard}>
               {rows.map((row) => {
-                const IconComp = row.icon;
                 const isNext = viewingToday && nextPrayerToday === row.key;
                 return (
                   <View
@@ -291,9 +287,11 @@ export function PrayerDetailModal({
                     ]}
                   >
                     <View style={styles.rowLeft}>
-                      <IconComp
-                        color={isNext ? themeColors.primary : themeColors.textSecondary}
+                      <PrayerTimeIcon
+                        name={row.key}
                         size={18}
+                        color={isNext ? themeColors.primary : themeColors.textSecondary}
+                        active={isNext}
                       />
                       <Text
                         style={[

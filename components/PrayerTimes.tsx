@@ -3,6 +3,7 @@ import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { ChevronRight } from 'lucide-react-native';
 import { useTheme } from '@/contexts/ThemeContext';
 import { colors, spacing, borderRadius } from '@/constants/theme';
+import { PrayerTimeIcon } from '@/components/PrayerTimeIcon';
 import {
   calculatePrayerTimes,
   PrayerTimesResult,
@@ -96,6 +97,12 @@ export function PrayerTimes({ onOpenDetail }: PrayerTimesProps) {
               prayer.isNext && { backgroundColor: themeColors.primary },
             ]}
           >
+            <PrayerTimeIcon
+              name={prayer.name}
+              size={20}
+              color={prayer.isNext ? themeColors.onPrimary : themeColors.textSecondary}
+              active={prayer.isNext}
+            />
             <Text
               numberOfLines={1}
               maxFontSizeMultiplier={1.2}
@@ -166,6 +173,7 @@ const styles = StyleSheet.create({
   prayerName: {
     fontSize: 11,
     fontWeight: '600',
+    marginTop: 3,
     marginBottom: 2,
   },
   prayerTime: {

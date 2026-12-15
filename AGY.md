@@ -43,6 +43,7 @@ aurod/
 │   ├── HeroKubah.tsx             # Card kubah emerald: countdown salat berikutnya, tanggal Hijriyah & Pasaran
 │   ├── PrayerTimes.tsx           # Strip 5 waktu salat ringkas di beranda (touchable ke detail)
 │   ├── PrayerDetailModal.tsx     # Modal detail 8 waktu salat (Imsak, Subuh, Terbit, Dhuha, dll) + navigasi tanggal
+│   ├── PrayerTimeIcon.tsx        # Ikon waktu salat beranimasi halus (hanya aktif pada waktu berikutnya; hormati reduce-motion)
 │   ├── ReadingSettingsModal.tsx  # Popover Aa: slider ukuran font 18-40px (nonaktif di mode Per Halaman), toggle Latin/terjemah, pemilih font Arab & mode tampil
 │   ├── TasbihModal.tsx           # Counter tasbih digital interaktif (terhubung ke target hitungan wirid)
 │   ├── TasbihChip.tsx            # Chip hitungan tasbih pada baris bacaan

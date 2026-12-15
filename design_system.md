@@ -90,7 +90,7 @@ Sistem desain **Aurod An-Nidhomiyyah** menggabungkan kesederhanaan bacaan kitab 
 - **Ikon:** Menggunakan satu keluarga `lucide-react-native` dengan `strokeWidth` bawaan pustaka (`2`) untuk ikon UI; ikon SVG kustom (rosette `AyahMarker`, ikon menu, ornamen) memakai stroke bervariasi (`±0.75–2.5`) menyesuaikan detailnya. Dilarang menggunakan emoji Unicode di komponen UI yang terlihat pengguna.
 - **Touch Target:** Seluruh elemen interaktif (tombol navbar, kartu menu, tautan footer, chip navigasi ayat, tombol tasbih, tombol toolbar mushaf) wajib memiliki area sentuh minimal `44x44px` (via dimensi eksplisit atau `hitSlop`).
 - **Safe Area:** Header atas dan kontrol bawah wajib memakai `useSafeAreaInsets()` agar tidak bertabrakan dengan notch/Dynamic Island atau gesture bar bawah HP.
-- **Motion:** Umpan balik sentuh via `activeOpacity` (`0.6–0.78` tergantung komponen), transisi sheet/modal (slide), dan animasi pager mushaf (`Animated`, timing ±240ms + spring balik — Bagian 6). Belum ada penanganan `prefers-reduced-motion` khusus; jangan dokumentasikan seolah sudah ada.
+- **Motion:** Umpan balik sentuh via `activeOpacity` (`0.6–0.78` tergantung komponen), transisi sheet/modal (slide), animasi pager mushaf (`Animated`, timing ±240ms + spring balik — Bagian 6), dan animasi loop halus ikon waktu salat (`PrayerTimeIcon`, hanya pada waktu berikutnya). Khusus animasi ikon salat menghormati `AccessibilityInfo.isReduceMotionEnabled()`; permukaan lain belum.
 - **Seleksi Teks Dimatikan di Area Baca:** Teks mushaf/bacaan memakai `selectable={false}` + `userSelect: 'none'` agar tekan-lama tidak memicu seleksi/copy bawaan browser/WebView (Bagian 6).
 
 ## 6. Mode Mushaf Per Halaman (`app/quran/page/[page].tsx` + `MushafPageView`)
