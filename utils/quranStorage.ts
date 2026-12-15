@@ -14,18 +14,30 @@ export interface QuranPosition {
 const LAST_READ_KEY = 'quran:lastRead';
 const BOOKMARK_KEY = 'quran:bookmark';
 
+function isIntInRange(value: unknown, min: number, max: number): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max;
+}
+
 function parsePosition(raw: string | null): QuranPosition | null {
   if (!raw) return null;
   try {
     const data = JSON.parse(raw) as Partial<QuranPosition>;
-    if (!data || typeof data.surah !== 'number' || typeof data.page !== 'number') {
+    // Posisi tersimpan tidak dipercaya membabi buta: nilai korup/editan di
+    // luar rentang (mis. surah 999, ayat 2.5) membuat kartu resume rusak.
+    if (
+      !data ||
+      !isIntInRange(data.surah, 1, 114) ||
+      !isIntInRange(data.ayah, 1, 286) ||
+      !isIntInRange(data.page, 1, 604) ||
+      !isIntInRange(data.juz, 1, 30)
+    ) {
       return null;
     }
     return {
       surah: data.surah,
-      ayah: typeof data.ayah === 'number' && data.ayah > 0 ? data.ayah : 1,
+      ayah: data.ayah,
       page: data.page,
-      juz: typeof data.juz === 'number' && data.juz > 0 ? data.juz : 1,
+      juz: data.juz,
       mode: data.mode === 'page' ? 'page' : 'surah',
       updatedAt: typeof data.updatedAt === 'number' ? data.updatedAt : Date.now(),
     };

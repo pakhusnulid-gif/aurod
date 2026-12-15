@@ -1,4 +1,4 @@
-const CACHE_NAME = 'aurod-anidhomiyyah-v9';
+const CACHE_NAME = 'aurod-anidhomiyyah-v10';
 const PRECACHE_URLS = [
   '/',
   '/index.html',
@@ -125,21 +125,8 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  event.respondWith(
-    caches.match(event.request).then((cachedResponse) => {
-      if (cachedResponse) {
-        return cachedResponse;
-      }
-      return fetch(event.request).then((response) => {
-        if (!response || response.status !== 200 || response.type !== 'basic') {
-          return response;
-        }
-        const responseToCache = response.clone();
-        caches.open(CACHE_NAME).then((cache) => {
-          cache.put(event.request, responseToCache);
-        });
-        return response;
-      });
-    })
-  );
+  // GET lain (mis. /quran-data/*.json): stale-while-revalidate seperti
+  // aset statis — cache lama langsung disajikan, jaringan memperbaruinya
+  // untuk kunjungan berikutnya. Tidak lagi basi selamanya.
+  event.respondWith(handleStaticAssetRequest(event.request));
 });

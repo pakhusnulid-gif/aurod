@@ -14,9 +14,8 @@ export function parseRepeatTarget(value: string | number | undefined): number | 
 
   if (numbers.length === 0) return null;
 
-  if (value.toLowerCase().includes('atau')) {
-    return Math.max(...numbers);
-  }
+  // Teks "7x atau 33x" menawarkan pilihan; target tasbih memakai pilihan
+  // pertama yang tertulis, bukan yang terbesar.
   return numbers[0];
 }
 

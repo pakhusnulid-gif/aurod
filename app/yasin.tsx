@@ -15,7 +15,8 @@ import { ReadingSettingsModal } from '@/components/ReadingSettingsModal';
 import { TasbihModal } from '@/components/TasbihModal';
 import { AyahMarker } from '@/components/AyahMarker';
 import { Footer } from '@/components/Footer';
-import { useTheme } from '@/contexts/ThemeContext';
+import { useTheme, useReadingFontSizes } from '@/contexts/ThemeContext';
+import { useTasbih } from '@/hooks/useTasbih';
 import { colors, spacing, borderRadius } from '@/constants/theme';
 import { getArabicFontFamily } from '@/constants/arabicFonts';
 import {
@@ -34,17 +35,15 @@ export default function YasinScreen() {
   const { width } = useWindowDimensions();
   const themeColors = colors[theme];
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [tasbihState, setTasbihState] = useState<{ label: string; target: number } | null>(null);
+  const { openTasbih: openTasbihCounter, modalProps: tasbihModalProps } = useTasbih();
   const [copiedAyat, setCopiedAyat] = useState<number | null>(null);
 
   const isCompact = width < 480;
   const horizontalPad = isCompact ? spacing.md : spacing.lg;
   const sisipanPad = isCompact ? spacing.md : spacing.lg;
 
-  const arabicFontSize = fontSize + 4;
-  const arabicLineHeight = Math.round(arabicFontSize * 1.85);
-  const translationFontSize = Math.max(14, fontSize - 4);
-  const translationLineHeight = Math.round(translationFontSize * 1.55);
+  const { arabicFontSize, arabicLineHeight, translationFontSize, translationLineHeight } =
+    useReadingFontSizes();
   const badgeFontSize = Math.max(14, Math.min(fontSize - 4, 18));
   const badgeLineHeight = Math.round(badgeFontSize * 1.4);
   const repeatFontSize = Math.max(15, Math.min(fontSize - 1, 19));
@@ -55,7 +54,7 @@ export default function YasinScreen() {
   const openTasbih = (label: string, text?: string) => {
     const target = parseRepeatTarget(text);
     if (target) {
-      setTasbihState({ label, target });
+      openTasbihCounter(label, target);
     }
   };
 
@@ -657,12 +656,7 @@ export default function YasinScreen() {
         showTranslationOption
       />
 
-      <TasbihModal
-        visible={Boolean(tasbihState)}
-        label={tasbihState?.label ?? ''}
-        target={tasbihState?.target ?? 7}
-        onClose={() => setTasbihState(null)}
-      />
+      <TasbihModal {...tasbihModalProps} />
     </AppShell>
   );
 }

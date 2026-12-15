@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import {
   View,
   Text,
@@ -13,6 +13,7 @@ import { AppShell } from '@/components/AppShell';
 import { BottomNav } from '@/components/BottomNav';
 import { Footer } from '@/components/Footer';
 import { Navbar } from '@/components/Navbar';
+import { QuranNotFound } from '@/components/QuranNotFound';
 import { useTheme } from '@/contexts/ThemeContext';
 import { colors, spacing, borderRadius } from '@/constants/theme';
 import { getArabicFontFamily } from '@/constants/arabicFonts';
@@ -33,21 +34,14 @@ export default function QuranJuzScreen() {
 
   const juzNumber = Number(juzParam);
   const juz = JUZ_BY_NUMBER[juzNumber];
-  const pages = PAGE_INDEX.filter((page) => page.juz.includes(juzNumber));
+  const pages = useMemo(
+    () => PAGE_INDEX.filter((page) => page.juz.includes(juzNumber)),
+    [juzNumber]
+  );
   const horizontalPad = width < 480 ? spacing.md : spacing.lg;
 
   if (!juz) {
-    return (
-      <AppShell maxWidth={680}>
-        <Navbar title="Juz" showBack />
-        <View style={styles.notFound}>
-          <Text style={[styles.notFoundText, { color: themeColors.textSecondary }]}>
-            Juz tidak ditemukan.
-          </Text>
-        </View>
-        <BottomNav active="quran" />
-      </AppShell>
-    );
+    return <QuranNotFound navbarTitle="Juz" message="Juz tidak ditemukan." />;
   }
 
   return (
@@ -327,14 +321,5 @@ const styles = StyleSheet.create({
   backLinkText: {
     fontSize: 12.5,
     fontWeight: '700',
-  },
-  notFound: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: spacing.lg,
-  },
-  notFoundText: {
-    fontSize: 14,
   },
 });

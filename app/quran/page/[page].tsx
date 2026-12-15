@@ -12,8 +12,6 @@ import {
   Bookmark,
   BookmarkCheck,
   BookOpen,
-  ChevronLeft,
-  ChevronRight,
   Layers,
 } from 'lucide-react-native';
 import { AppShell } from '@/components/AppShell';
@@ -21,6 +19,8 @@ import { AyahMarker } from '@/components/AyahMarker';
 import { BottomNav } from '@/components/BottomNav';
 import { Footer } from '@/components/Footer';
 import { MushafPageView } from '@/components/MushafPageView';
+import { QuranNotFound } from '@/components/QuranNotFound';
+import { PrevNextNav } from '@/components/PrevNextNav';
 import { Navbar } from '@/components/Navbar';
 import { QuranAyahSheet } from '@/components/QuranAyahSheet';
 import { ReadingSettingsModal } from '@/components/ReadingSettingsModal';
@@ -197,17 +197,7 @@ export default function QuranPageScreen() {
   };
 
   if (!pageMeta) {
-    return (
-      <AppShell maxWidth={680}>
-        <Navbar title="Halaman" showBack />
-        <View style={styles.notFound}>
-          <Text style={[styles.notFoundText, { color: themeColors.textSecondary }]}>
-            Halaman tidak ditemukan.
-          </Text>
-        </View>
-        <BottomNav active="quran" />
-      </AppShell>
-    );
+    return <QuranNotFound navbarTitle="Halaman" message="Halaman tidak ditemukan." />;
   }
 
   const startBookmarked = firstAyah ? isBookmarked(firstAyah) : false;
@@ -538,53 +528,18 @@ export default function QuranPageScreen() {
           </View>
         )}
 
-        <View style={styles.pageNavRow}>
-          <TouchableOpacity
-            activeOpacity={0.75}
-            disabled={pageNumber <= 1}
-            onPress={() => goToPage(pageNumber - 1)}
-            style={[
-              styles.pageNavButton,
-              { backgroundColor: themeColors.card, borderColor: themeColors.border },
-              pageNumber <= 1 && styles.disabled,
-            ]}
-            accessibilityRole="button"
-            accessibilityLabel="Halaman sebelumnya"
-          >
-            <ChevronLeft color={themeColors.textSecondary} size={17} />
-            <View style={styles.pageNavTextWrap}>
-              <Text style={[styles.pageNavLabel, { color: themeColors.textSecondary }]}>
-                Sebelumnya
-              </Text>
-              <Text style={[styles.pageNavText, { color: themeColors.textSecondary }]}>
-                {pageNumber > 1 ? `Halaman ${pageNumber - 1}` : '\u2014'}
-              </Text>
-            </View>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            activeOpacity={0.75}
-            disabled={pageNumber >= TOTAL_PAGES}
-            onPress={() => goToPage(pageNumber + 1)}
-            style={[
-              styles.pageNavButton,
-              { backgroundColor: themeColors.card, borderColor: themeColors.border },
-              pageNumber >= TOTAL_PAGES && styles.disabled,
-            ]}
-            accessibilityRole="button"
-            accessibilityLabel="Halaman berikutnya"
-          >
-            <View style={[styles.pageNavTextWrap, styles.pageNavTextWrapRight]}>
-              <Text style={[styles.pageNavLabel, { color: themeColors.textSecondary }]}>
-                Berikutnya
-              </Text>
-              <Text style={[styles.pageNavText, { color: themeColors.textSecondary }]}>
-                {pageNumber < TOTAL_PAGES ? `Halaman ${pageNumber + 1}` : '\u2014'}
-              </Text>
-            </View>
-            <ChevronRight color={themeColors.textSecondary} size={17} />
-          </TouchableOpacity>
-        </View>
+        <PrevNextNav
+          prevLabel="Sebelumnya"
+          prevValue={pageNumber > 1 ? `Halaman ${pageNumber - 1}` : '—'}
+          nextLabel="Berikutnya"
+          nextValue={pageNumber < TOTAL_PAGES ? `Halaman ${pageNumber + 1}` : '—'}
+          onPrev={() => goToPage(pageNumber - 1)}
+          onNext={() => goToPage(pageNumber + 1)}
+          prevDisabled={pageNumber <= 1}
+          nextDisabled={pageNumber >= TOTAL_PAGES}
+          prevAccessibilityLabel="Halaman sebelumnya"
+          nextAccessibilityLabel="Halaman berikutnya"
+        />
 
         <Text style={[styles.attribution, { color: themeColors.textSecondary }]}>
           Sumber data: Kementerian Agama RI
@@ -751,54 +706,9 @@ const styles = StyleSheet.create({
   extraRow: {
     writingDirection: 'ltr',
   },
-  pageNavRow: {
-    flexDirection: 'row',
-    gap: spacing.sm,
-    marginTop: spacing.md,
-  },
-  pageNavButton: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'flex-start',
-    gap: 4,
-    minHeight: 52,
-    paddingHorizontal: spacing.sm,
-    borderRadius: borderRadius.md,
-    borderWidth: 1,
-  },
-  pageNavTextWrap: {
-    flex: 1,
-    gap: 1,
-  },
-  pageNavTextWrapRight: {
-    alignItems: 'flex-end',
-  },
-  pageNavLabel: {
-    fontSize: 9.5,
-    fontWeight: '700',
-    letterSpacing: 0.3,
-    textTransform: 'uppercase',
-  },
-  pageNavText: {
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  disabled: {
-    opacity: 0.4,
-  },
   attribution: {
     fontSize: 10.5,
     textAlign: 'center',
     marginTop: spacing.md,
-  },
-  notFound: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: spacing.lg,
-  },
-  notFoundText: {
-    fontSize: 14,
   },
 });

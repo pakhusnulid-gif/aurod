@@ -159,6 +159,14 @@ export default function RootLayout() {
           navigator.serviceWorker
             .register('/sw.js')
             .then((registration) => {
+              // PWA yang dibiarkan terbuka lama: periksa update tiap kali
+              // tab terlihat lagi, bukan hanya saat registrasi pertama.
+              const checkForUpdate = () => {
+                if (document.visibilityState === 'visible') {
+                  registration.update().catch(() => {});
+                }
+              };
+              document.addEventListener('visibilitychange', checkForUpdate);
               registration.addEventListener('updatefound', () => {
                 const newWorker = registration.installing;
                 if (!newWorker) return;

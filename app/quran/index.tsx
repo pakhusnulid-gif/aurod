@@ -36,70 +36,18 @@ import {
 
 type TabKey = 'surah' | 'juz';
 
-export default function QuranIndexScreen() {
+type SurahMeta = (typeof SURAH_LIST)[number];
+
+// Baris dimemo agar mengetik di pencarian tidak me-render ulang 114 surah
+// yang datanya tidak berubah.
+const SurahRow = React.memo(function SurahRow({ surah }: { surah: SurahMeta }) {
   const router = useRouter();
   const { theme, arabicFont, quranViewMode } = useTheme();
-  const { width } = useWindowDimensions();
   const themeColors = colors[theme];
   const arabicFontBold = getArabicFontFamily(arabicFont, 'bold');
 
-  const [tab, setTab] = useState<TabKey>('surah');
-  const [query, setQuery] = useState('');
-  const [lastRead, setLastRead] = useState<QuranPosition | null>(null);
-  const [bookmark, setBookmark] = useState<QuranPosition | null>(null);
-
-  const horizontalPad = width < 480 ? spacing.md : spacing.lg;
-
-  const loadPositions = useCallback(() => {
-    let active = true;
-    Promise.all([getLastRead(), getBookmark()])
-      .then(([last, marked]) => {
-        if (!active) return;
-        setLastRead(last);
-        setBookmark(marked);
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  useFocusEffect(loadPositions);
-
-  const filteredSurahs = useMemo(() => {
-    const normalized = query.trim().toLowerCase();
-    if (!normalized) return SURAH_LIST;
-    return SURAH_LIST.filter(
-      (surah) =>
-        String(surah.id) === normalized ||
-        surah.latin.toLowerCase().includes(normalized) ||
-        surah.translation.toLowerCase().includes(normalized) ||
-        surah.arabic.includes(query.trim())
-    );
-  }, [query]);
-
-  const openPosition = (position: QuranPosition) => {
-    if (position.mode === 'page') {
-      router.push({
-        pathname: '/quran/page/[page]',
-        params: { page: String(position.page) },
-      });
-      return;
-    }
-    router.push({
-      pathname: '/quran/[surah]',
-      params: { surah: String(position.surah), ayah: String(position.ayah) },
-    });
-  };
-
-  const handleClearBookmark = async () => {
-    await clearBookmark();
-    setBookmark(null);
-  };
-
-  const renderSurah = (surah: (typeof SURAH_LIST)[number]) => (
+  return (
     <TouchableOpacity
-      key={surah.id}
       activeOpacity={0.75}
       onPress={() =>
         quranViewMode === 'page'
@@ -168,10 +116,15 @@ export default function QuranIndexScreen() {
       <ChevronRight color={themeColors.textSecondary} size={16} />
     </TouchableOpacity>
   );
+});
 
-  const renderJuz = (juz: QuranJuzMeta) => (
+const JuzRow = React.memo(function JuzRow({ juz }: { juz: QuranJuzMeta }) {
+  const router = useRouter();
+  const { theme } = useTheme();
+  const themeColors = colors[theme];
+
+  return (
     <TouchableOpacity
-      key={juz.juz}
       activeOpacity={0.75}
       onPress={() =>
         router.push({
@@ -207,22 +160,78 @@ export default function QuranIndexScreen() {
 
       <View style={styles.rowBody}>
         <Text style={[styles.rowTitle, { color: themeColors.text }]} numberOfLines={1}>
-          {getJuzSurahLabel(
-            juz.startSurah,
-            juz.startAyah,
-            juz.endSurah,
-            juz.endAyah
-          )}
+          {getJuzSurahLabel(juz.startSurah, juz.startAyah, juz.endSurah, juz.endAyah)}
         </Text>
         <Text style={[styles.rowMeta, { color: themeColors.textSecondary }]}>
-          Halaman {juz.startPage}\u2013{juz.endPage} · {juz.endPage - juz.startPage + 1}{' '}
-          halaman
+          Halaman {juz.startPage}\u2013{juz.endPage} · {juz.endPage - juz.startPage + 1} halaman
         </Text>
       </View>
 
       <ChevronRight color={themeColors.textSecondary} size={16} />
     </TouchableOpacity>
   );
+});
+
+export default function QuranIndexScreen() {
+  const router = useRouter();
+  const { theme, arabicFont, quranViewMode } = useTheme();
+  const { width } = useWindowDimensions();
+  const themeColors = colors[theme];
+  const arabicFontBold = getArabicFontFamily(arabicFont, 'bold');
+
+  const [tab, setTab] = useState<TabKey>('surah');
+  const [query, setQuery] = useState('');
+  const [lastRead, setLastRead] = useState<QuranPosition | null>(null);
+  const [bookmark, setBookmark] = useState<QuranPosition | null>(null);
+
+  const horizontalPad = width < 480 ? spacing.md : spacing.lg;
+
+  const loadPositions = useCallback(() => {
+    let active = true;
+    Promise.all([getLastRead(), getBookmark()])
+      .then(([last, marked]) => {
+        if (!active) return;
+        setLastRead(last);
+        setBookmark(marked);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useFocusEffect(loadPositions);
+
+  const filteredSurahs = useMemo(() => {
+    const normalized = query.trim().toLowerCase();
+    if (!normalized) return SURAH_LIST;
+    return SURAH_LIST.filter(
+      (surah) =>
+        String(surah.id) === normalized ||
+        surah.latin.toLowerCase().includes(normalized) ||
+        surah.translation.toLowerCase().includes(normalized) ||
+        surah.arabic.includes(query.trim())
+    );
+  }, [query]);
+
+  const openPosition = (position: QuranPosition) => {
+    if (position.mode === 'page') {
+      router.push({
+        pathname: '/quran/page/[page]',
+        params: { page: String(position.page) },
+      });
+      return;
+    }
+    router.push({
+      pathname: '/quran/[surah]',
+      params: { surah: String(position.surah), ayah: String(position.ayah) },
+    });
+  };
+
+  const handleClearBookmark = async () => {
+    await clearBookmark();
+    setBookmark(null);
+  };
 
   return (
     <AppShell maxWidth={680}>
@@ -423,11 +432,11 @@ export default function QuranIndexScreen() {
                 Surah tidak ditemukan.
               </Text>
             ) : (
-              filteredSurahs.map(renderSurah)
+              filteredSurahs.map((surah) => <SurahRow key={surah.id} surah={surah} />)
             )}
           </>
         ) : (
-          <>{JUZ_INDEX.map(renderJuz)}</>
+          <>{JUZ_INDEX.map((juz) => <JuzRow key={juz.juz} juz={juz} />)}</>
         )}
 
         <Text style={[styles.attribution, { color: themeColors.textSecondary }]}>

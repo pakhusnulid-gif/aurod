@@ -8,14 +8,15 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
-import { Repeat } from 'lucide-react-native';
 import { AppShell } from '@/components/AppShell';
 import { BottomNav } from '@/components/BottomNav';
 import { Navbar } from '@/components/Navbar';
 import { ReadingSettingsModal } from '@/components/ReadingSettingsModal';
 import { TasbihModal } from '@/components/TasbihModal';
 import { Footer } from '@/components/Footer';
-import { useTheme } from '@/contexts/ThemeContext';
+import { useTheme, useReadingFontSizes } from '@/contexts/ThemeContext';
+import { useTasbih } from '@/hooks/useTasbih';
+import { TasbihChip } from '@/components/TasbihChip';
 import { colors, spacing, borderRadius } from '@/constants/theme';
 import { getArabicFontFamily } from '@/constants/arabicFonts';
 import { aurodData, AurodSection, AurodListItem } from '@/constants/aurodData';
@@ -49,15 +50,17 @@ export default function AurodScreen() {
   const scrollViewRef = useRef<ScrollView>(null);
   const sectionOffsets = useRef<Record<string, number>>({});
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [tasbihState, setTasbihState] = useState<{ label: string; target: number } | null>(null);
+  const { openTasbih, modalProps: tasbihModalProps } = useTasbih();
 
   const horizontalPad = width < 480 ? spacing.md : spacing.lg;
   const proseSize = Math.max(15, fontSize - 2);
   const proseLineHeight = Math.round(proseSize * 1.55);
-  const meaningSize = Math.max(14, fontSize - 4);
-  const meaningLineHeight = Math.round(meaningSize * 1.55);
-  const arabicSectionSize = fontSize + 4;
-  const arabicSectionLineHeight = Math.round(arabicSectionSize * 1.85);
+  const {
+    arabicFontSize: arabicSectionSize,
+    arabicLineHeight: arabicSectionLineHeight,
+    translationFontSize: meaningSize,
+    translationLineHeight: meaningLineHeight,
+  } = useReadingFontSizes();
   const listArabicSize = fontSize + 2;
   const listArabicLineHeight = Math.round(listArabicSize * 1.85);
 
@@ -186,24 +189,7 @@ export default function AurodScreen() {
           </Text>
         )}
         {repeatTarget && (
-          <TouchableOpacity
-            onPress={() => setTasbihState({ label: section.title, target: repeatTarget })}
-            activeOpacity={0.75}
-            accessibilityRole="button"
-            accessibilityLabel={`Buka penghitung tasbih ${repeatTarget} kali untuk ${section.title}`}
-            style={[
-              styles.tasbihChip,
-              {
-                backgroundColor: themeColors.badgeSuccessBg,
-                borderColor: themeColors.badgeSuccessBorder,
-              },
-            ]}
-          >
-            <Repeat color={themeColors.badgeSuccessText} size={14} />
-            <Text style={[styles.tasbihChipText, { color: themeColors.badgeSuccessText }]}>
-              Tasbih {repeatTarget}x
-            </Text>
-          </TouchableOpacity>
+          <TasbihChip label={section.title} target={repeatTarget} onPress={openTasbih} />
         )}
       </View>
     );
@@ -299,30 +285,12 @@ export default function AurodScreen() {
                   </Text>
                 )}
                 {repeatTarget && (
-                  <TouchableOpacity
-                    onPress={() =>
-                      setTasbihState({
-                        label: listItem.latin || section.title,
-                        target: repeatTarget,
-                      })
-                    }
-                    activeOpacity={0.75}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Buka penghitung tasbih ${repeatTarget} kali`}
-                    style={[
-                      styles.tasbihChip,
-                      {
-                        alignSelf: 'flex-start',
-                        backgroundColor: themeColors.badgeSuccessBg,
-                        borderColor: themeColors.badgeSuccessBorder,
-                      },
-                    ]}
-                  >
-                    <Repeat color={themeColors.badgeSuccessText} size={14} />
-                    <Text style={[styles.tasbihChipText, { color: themeColors.badgeSuccessText }]}>
-                      Tasbih {repeatTarget}x
-                    </Text>
-                  </TouchableOpacity>
+                  <TasbihChip
+                    label={listItem.latin || section.title}
+                    target={repeatTarget}
+                    onPress={openTasbih}
+                    style={{ alignSelf: 'flex-start' }}
+                  />
                 )}
               </View>
             </View>
@@ -446,12 +414,7 @@ export default function AurodScreen() {
         showLatinOption
       />
 
-      <TasbihModal
-        visible={Boolean(tasbihState)}
-        label={tasbihState?.label ?? ''}
-        target={tasbihState?.target ?? 100}
-        onClose={() => setTasbihState(null)}
-      />
+      <TasbihModal {...tasbihModalProps} />
     </AppShell>
   );
 }
@@ -540,22 +503,6 @@ const styles = StyleSheet.create({
     textAlign: 'left',
     writingDirection: 'ltr',
     fontStyle: 'italic',
-  },
-  tasbihChip: {
-    alignSelf: 'flex-end',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    minHeight: 36,
-    paddingHorizontal: spacing.sm + 4,
-    paddingVertical: 6,
-    borderRadius: borderRadius.full,
-    borderWidth: 1,
-    marginTop: spacing.xs + 2,
-  },
-  tasbihChipText: {
-    fontSize: 12,
-    fontWeight: '600',
   },
   listContainer: {
     marginBottom: spacing.md,

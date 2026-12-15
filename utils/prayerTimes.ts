@@ -115,7 +115,7 @@ export function formatDateKey(date: Date): string {
   return `${yyyy}-${mm}-${dd}`;
 }
 
-function isTubanCoordinates(latitude: number, longitude: number): boolean {
+export function isTubanCoordinates(latitude: number, longitude: number): boolean {
   return (
     Math.abs(latitude - TUBAN_LAT) < 0.2 &&
     Math.abs(longitude - TUBAN_LNG) < 0.2
@@ -159,6 +159,10 @@ function computeSunriseTime(
   return timeToString(sunriseHour);
 }
 
+// Cache satu entri: komponen men-tick tiap detik, tapi jadwal hanya berubah
+// bila koordinat/tanggal-zona berubah — hitung ulang astronomis mahal.
+let prayerTimesCache: { key: string; value: PrayerTimesResult } | null = null;
+
 export function calculatePrayerTimes(
   latitude: number = TUBAN_LAT,
   longitude: number = TUBAN_LNG,
@@ -185,10 +189,18 @@ export function calculatePrayerTimes(
     const partsDate = tuban && !isLocalMidnight ? inFixedZone(date, 7) : date;
     const timezone = tuban ? 7 : -date.getTimezoneOffset() / 60;
     const dateKey = formatDateKey(partsDate);
+    const cacheKey = `${latitude},${longitude},${dateKey},${timezone}`;
+    if (prayerTimesCache && prayerTimesCache.key === cacheKey) {
+      return prayerTimesCache.value;
+    }
+    const finish = (value: PrayerTimesResult): PrayerTimesResult => {
+      prayerTimesCache = { key: cacheKey, value };
+      return value;
+    };
     if (tuban) {
       const tubanEntry = TUBAN_PRAYER_SCHEDULE_2026[dateKey];
       if (tubanEntry) {
-        return {
+        return finish({
           imsak: tubanEntry[0],
           fajr: tubanEntry[1],
           sunrise: computeSunriseTime(TUBAN_LAT, TUBAN_LNG, partsDate, timezone),
@@ -198,7 +210,7 @@ export function calculatePrayerTimes(
           maghrib: tubanEntry[5],
           isha: tubanEntry[6],
           source: 'kemenag-tuban-2026',
-        };
+        });
       }
     }
 
@@ -241,25 +253,27 @@ export function calculatePrayerTimes(
       source: 'astronomical',
     };
 
-    const subuhJam = parseInt(result.fajr.split(':')[0], 10);
-    const dzuhurJam = parseInt(result.dhuhr.split(':')[0], 10);
-    const isyaJam = parseInt(result.isha.split(':')[0], 10);
+    // Kedelapan waktu harus ter-parse dan berurutan naik. Nilai "--:--"
+    // (hasil NaN, mis. siang polar) menghasilkan -1 dari parseMinutes.
+    const ordered = [
+      result.imsak,
+      result.fajr,
+      result.sunrise,
+      result.dhuha,
+      result.dhuhr,
+      result.asr,
+      result.maghrib,
+      result.isha,
+    ].map(parseMinutes);
+    const valid =
+      ordered.every((minutes) => minutes >= 0) &&
+      ordered.every((minutes, index) => index === 0 || minutes > ordered[index - 1]);
 
-    if (
-      Number.isNaN(subuhJam) ||
-      Number.isNaN(dzuhurJam) ||
-      Number.isNaN(isyaJam) ||
-      subuhJam < 3 ||
-      subuhJam > 6 ||
-      dzuhurJam < 11 ||
-      dzuhurJam > 14 ||
-      isyaJam < 17 ||
-      isyaJam > 21
-    ) {
-      return FALLBACK_TIMES;
+    if (!valid) {
+      return finish(FALLBACK_TIMES);
     }
 
-    return result;
+    return finish(result);
   } catch (error) {
     console.error('Error menghitung waktu salat, menggunakan data fallback:', error);
     return FALLBACK_TIMES;

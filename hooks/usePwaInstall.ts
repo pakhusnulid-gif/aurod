@@ -141,15 +141,19 @@ export function usePwaInstall() {
     try {
       await promptObj.prompt();
       const choice = await promptObj.userChoice;
+      // Event hanya bisa dipakai sekali; bersihkan setelah hasil apa pun
+      // agar tombol Install tidak menawarkannya lagi.
+      window.__deferredPwaPrompt = null;
+      setDeferredPrompt(null);
       if (choice.outcome === 'accepted') {
-        window.__deferredPwaPrompt = null;
-        setDeferredPrompt(null);
         setJustInstalled(true);
         setModalVisible(false);
         return 'accepted';
       }
       return 'dismissed';
     } catch {
+      window.__deferredPwaPrompt = null;
+      setDeferredPrompt(null);
       return 'unavailable';
     }
   }, [deferredPrompt]);

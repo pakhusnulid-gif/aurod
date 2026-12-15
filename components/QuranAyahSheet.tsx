@@ -1,16 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import {
-  Modal,
   View,
   Text,
   TouchableOpacity,
-  Pressable,
   ScrollView,
   StyleSheet,
   Platform,
   Share,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   Bookmark,
   BookmarkCheck,
@@ -20,6 +17,7 @@ import {
   X,
 } from 'lucide-react-native';
 import { useTheme } from '@/contexts/ThemeContext';
+import { BottomSheet } from '@/components/BottomSheet';
 import { colors, spacing, borderRadius } from '@/constants/theme';
 import { getArabicFontFamily } from '@/constants/arabicFonts';
 import { SURAH_BY_ID, type QuranAyah } from '@/constants/quran';
@@ -42,7 +40,6 @@ export function QuranAyahSheet({
   onClose,
 }: QuranAyahSheetProps) {
   const { theme, fontSize, arabicFont } = useTheme();
-  const insets = useSafeAreaInsets();
   const themeColors = colors[theme];
   const arabicFontRegular = getArabicFontFamily(arabicFont, 'regular');
   const [showDetail, setShowDetail] = useState(false);
@@ -83,19 +80,13 @@ export function QuranAyahSheet({
   };
 
   return (
-    <Modal visible transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose}>
-        <Pressable
-          onPress={(e) => e.stopPropagation()}
-          style={[
-            styles.sheet,
-            {
-              backgroundColor: themeColors.card,
-              borderColor: themeColors.border,
-              paddingBottom: Math.max(insets.bottom, spacing.md),
-            },
-          ]}
-        >
+    <BottomSheet
+      visible
+      onClose={onClose}
+      animationType="slide"
+      extraBottomPadding={0}
+      style={{ maxHeight: '86%', paddingTop: spacing.sm }}
+    >
           <View style={[styles.grabber, { backgroundColor: themeColors.border }]} />
 
           <View style={styles.header}>
@@ -209,30 +200,11 @@ export function QuranAyahSheet({
               </Text>
             </TouchableOpacity>
           </ScrollView>
-        </Pressable>
-      </Pressable>
-    </Modal>
+    </BottomSheet>
   );
 }
 
 const styles = StyleSheet.create({
-  backdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(2, 6, 23, 0.55)',
-    justifyContent: 'flex-end',
-    alignItems: 'center',
-  },
-  sheet: {
-    width: '100%',
-    maxWidth: 520,
-    maxHeight: '86%',
-    borderTopLeftRadius: borderRadius.xl,
-    borderTopRightRadius: borderRadius.xl,
-    borderWidth: 1,
-    borderBottomWidth: 0,
-    paddingHorizontal: spacing.md + 4,
-    paddingTop: spacing.sm,
-  },
   grabber: {
     width: 40,
     height: 4,

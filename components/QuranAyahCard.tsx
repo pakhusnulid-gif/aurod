@@ -9,7 +9,7 @@ import {
 } from 'react-native';
 import { MoreVertical } from 'lucide-react-native';
 import { AyahMarker } from '@/components/AyahMarker';
-import { useTheme } from '@/contexts/ThemeContext';
+import { useTheme, useReadingFontSizes } from '@/contexts/ThemeContext';
 import { colors, spacing, borderRadius } from '@/constants/theme';
 import { getArabicFontFamily } from '@/constants/arabicFonts';
 import type { QuranAyah } from '@/constants/quran';
@@ -17,26 +17,29 @@ import type { QuranAyah } from '@/constants/quran';
 interface QuranAyahCardProps {
   ayah: QuranAyah;
   bookmarked?: boolean;
-  onOpenActions?: () => void;
+  onOpenActions?: (ayah: QuranAyah) => void;
   onLayout?: (event: LayoutChangeEvent) => void;
 }
 
-export const QuranAyahCard: React.FC<QuranAyahCardProps> = ({
+export const QuranAyahCard: React.FC<QuranAyahCardProps> = React.memo(function QuranAyahCard({
   ayah,
   bookmarked = false,
   onOpenActions,
   onLayout,
-}) => {
+}) {
+  const handleOpenActions = onOpenActions ? () => onOpenActions(ayah) : undefined;
   const { theme, fontSize, arabicFont, showTranslation, showLatin } = useTheme();
   const themeColors = colors[theme];
   const arabicFontRegular = getArabicFontFamily(arabicFont, 'regular');
 
-  const arabicFontSize = fontSize + 4;
-  const arabicLineHeight = Math.round(arabicFontSize * 1.9);
+  const {
+    arabicFontSize,
+    arabicLineHeight,
+    translationFontSize: translationSize,
+    translationLineHeight,
+  } = useReadingFontSizes();
   const markerSize = Math.max(38, Math.min(52, Math.round(arabicFontSize * 1.25)));
   const latinSize = Math.max(13, fontSize - 5);
-  const translationSize = Math.max(14, fontSize - 4);
-  const translationLineHeight = Math.round(translationSize * 1.55);
   const footnoteSize = Math.max(12, translationSize - 2);
   const markerColor = theme === 'dark' ? '#C5A880' : '#A27B36';
 
@@ -57,7 +60,7 @@ export const QuranAyahCard: React.FC<QuranAyahCardProps> = ({
       <View style={styles.arabicRow}>
         <TouchableOpacity
           style={styles.actionButton}
-          onPress={onOpenActions}
+          onPress={handleOpenActions}
           activeOpacity={0.6}
           accessibilityRole="button"
           accessibilityLabel={`Aksi ayat ${ayah.a}`}
@@ -66,7 +69,7 @@ export const QuranAyahCard: React.FC<QuranAyahCardProps> = ({
         </TouchableOpacity>
 
         <Pressable
-          onPress={onOpenActions}
+          onPress={handleOpenActions}
           style={styles.arabicContent}
           accessibilityRole="button"
           accessibilityHint="Ketuk untuk membuka terjemahan, bookmark, dan tandai bacaan"
@@ -150,7 +153,7 @@ export const QuranAyahCard: React.FC<QuranAyahCardProps> = ({
       ) : null}
     </View>
   );
-};
+});
 
 const styles = StyleSheet.create({
   container: {

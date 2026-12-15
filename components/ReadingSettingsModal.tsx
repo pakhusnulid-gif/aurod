@@ -1,22 +1,20 @@
 import React from 'react';
 import {
-  Modal,
   View,
   Text,
   TouchableOpacity,
-  Pressable,
   ScrollView,
   Switch,
   StyleSheet,
 } from 'react-native';
 import Slider from '@react-native-community/slider';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Check, Minus, Plus, X } from 'lucide-react-native';
 import {
   useTheme,
   MIN_FONT_SIZE,
   MAX_FONT_SIZE,
 } from '@/contexts/ThemeContext';
+import { BottomSheet } from '@/components/BottomSheet';
 import {
   ARABIC_FONT_OPTIONS,
   getArabicFontFamily,
@@ -51,7 +49,6 @@ export function ReadingSettingsModal({
     quranViewMode,
     setQuranViewMode,
   } = useTheme();
-  const insets = useSafeAreaInsets();
   const themeColors = colors[theme];
   const previewFontFamily = getArabicFontFamily(arabicFont, 'regular');
   const previewText =
@@ -60,24 +57,7 @@ export function ReadingSettingsModal({
       : 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ';
 
   return (
-    <Modal
-      visible={visible}
-      transparent
-      animationType="fade"
-      onRequestClose={onClose}
-    >
-      <Pressable style={styles.backdrop} onPress={onClose}>
-        <Pressable
-          onPress={(e) => e.stopPropagation()}
-          style={[
-            styles.sheet,
-            {
-              backgroundColor: themeColors.card,
-              borderColor: themeColors.border,
-              paddingBottom: Math.max(insets.bottom, spacing.md) + spacing.sm,
-            },
-          ]}
-        >
+    <BottomSheet visible={visible} onClose={onClose} style={{ maxHeight: '88%' }}>
           <View style={styles.header}>
             <Text style={[styles.title, { color: themeColors.text }]}>
               Pengaturan Bacaan
@@ -315,30 +295,11 @@ export function ReadingSettingsModal({
           )}
 
           </ScrollView>
-        </Pressable>
-      </Pressable>
-    </Modal>
+    </BottomSheet>
   );
 }
 
 const styles = StyleSheet.create({
-  backdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(2, 6, 23, 0.55)',
-    justifyContent: 'flex-end',
-    alignItems: 'center',
-  },
-  sheet: {
-    width: '100%',
-    maxWidth: 520,
-    maxHeight: '88%',
-    borderTopLeftRadius: borderRadius.xl,
-    borderTopRightRadius: borderRadius.xl,
-    borderWidth: 1,
-    borderBottomWidth: 0,
-    paddingHorizontal: spacing.md + 4,
-    paddingTop: spacing.md,
-  },
   header: {
     flexDirection: 'row',
     alignItems: 'center',

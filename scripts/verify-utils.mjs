@@ -14,7 +14,7 @@ const require = createRequire(import.meta.url);
 function transpile(relativePath) {
   const source = fs.readFileSync(path.join(root, relativePath), 'utf8');
   const js = ts.transpileModule(source, {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true },
   }).outputText;
   const outPath = path.join(outDir, relativePath.replace(/\.ts$/, '.js'));
   fs.mkdirSync(path.dirname(outPath), { recursive: true });
@@ -32,6 +32,18 @@ try {
   const hijriPath = transpile('utils/hijriDate.ts');
   const schedulePath = transpile('constants/tubanPrayerSchedule2026.ts');
   const prayerPath = transpile('utils/prayerTimes.ts');
+  const pasaranPath = transpile('utils/pasaranJawa.ts');
+  const repeatPath = transpile('utils/repeatTarget.ts');
+  const storagePath = transpile('utils/quranStorage.ts');
+
+  // Stub AsyncStorage agar quranStorage bisa dijalankan di Node.
+  const stubDir = path.join(outDir, 'node_modules', '@react-native-async-storage', 'async-storage');
+  fs.mkdirSync(stubDir, { recursive: true });
+  fs.writeFileSync(path.join(stubDir, 'package.json'), '{"main":"index.js"}');
+  fs.writeFileSync(
+    path.join(stubDir, 'index.js'),
+    'const store = (globalThis.__stubStore ??= new Map()); module.exports = { getItem: async (k) => store.get(k) ?? null, setItem: async (k, v) => { store.set(k, v); }, removeItem: async (k) => { store.delete(k); } };'
+  );
 
   const { gregorianToHijri } = require(hijriPath);
   const { TUBAN_PRAYER_SCHEDULE_2026 } = require(schedulePath);
@@ -82,6 +94,32 @@ try {
     'Countdown sebelum Subuh WIB di semua zona',
     countdown.name === 'Subuh' && countdown.remainingSeconds === (fh * 60 + fm) * 60 - (3 * 3600 + 30 * 60)
   );
+
+  // --- Salat: hasil tidak valid (lintang tinggi) menjadi fallback eksplisit ---
+  const polar = calculatePrayerTimes(69, 18, new Date(2026, 5, 21));
+  check('Lintang polar tidak valid -> source fallback', polar.source === 'fallback');
+
+  // --- Pasaran Jawa ---
+  const { getPasaran } = require(pasaranPath);
+  check('Pasaran 1 Jan 2024 = Pahing (referensi)', getPasaran(new Date(2024, 0, 1)) === 'Pahing');
+  check('Pasaran 2 Jan 2024 = Pon', getPasaran(new Date(2024, 0, 2)) === 'Pon');
+  check('Pasaran 31 Des 2023 = Legi (sebelum referensi)', getPasaran(new Date(2023, 11, 31)) === 'Legi');
+
+  // --- Target tasbih: pilihan "atau" memakai angka pertama ---
+  const { parseRepeatTarget } = require(repeatPath);
+  check('"7x atau 33x" -> 7', parseRepeatTarget('Dibaca 7x atau 33x') === 7);
+  check('"(500x atau 1000x)" -> 500', parseRepeatTarget('(500x atau 1000x)') === 500);
+  check('"33x" -> 33', parseRepeatTarget('33x') === 33);
+  check('kosong -> null, angka 1 -> null', parseRepeatTarget('') === null && parseRepeatTarget(1) === null);
+
+  // --- Storage Quran: posisi korup ditolak, posisi valid diterima ---
+  const { getLastRead } = require(storagePath);
+  const stubStore = (globalThis.__stubStore ??= new Map());
+  stubStore.set('quran:lastRead', JSON.stringify({ surah: 999, page: -1, ayah: 2.5, juz: 99, mode: 'surah' }));
+  check('Posisi korup -> null', (await getLastRead()) === null);
+  stubStore.set('quran:lastRead', JSON.stringify({ surah: 2, page: 42, ayah: 255, juz: 3, mode: 'surah' }));
+  const validPosition = await getLastRead();
+  check('Posisi valid diterima', validPosition !== null && validPosition.surah === 2 && validPosition.ayah === 255);
 } finally {
   fs.rmSync(outDir, { recursive: true, force: true });
 }

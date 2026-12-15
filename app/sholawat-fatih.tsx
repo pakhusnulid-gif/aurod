@@ -12,6 +12,7 @@ import { BottomNav } from '@/components/BottomNav';
 import { Navbar } from '@/components/Navbar';
 import { ReadingSettingsModal } from '@/components/ReadingSettingsModal';
 import { TasbihModal } from '@/components/TasbihModal';
+import { useTasbih } from '@/hooks/useTasbih';
 import { Footer } from '@/components/Footer';
 import { useTheme } from '@/contexts/ThemeContext';
 import { colors, spacing, borderRadius } from '@/constants/theme';
@@ -35,7 +36,7 @@ export default function SholawatFatihScreen() {
   const { width } = useWindowDimensions();
   const themeColors = colors[theme];
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [tasbihOpen, setTasbihOpen] = useState(false);
+  const { openTasbih, modalProps: tasbihModalProps } = useTasbih();
 
   const isCompact = width < 480;
   const horizontalPad = isCompact ? spacing.md : spacing.lg;
@@ -59,7 +60,7 @@ export default function SholawatFatihScreen() {
         title="Sholawat Fatih"
         showBack
         showTasbih
-        onOpenTasbih={() => setTasbihOpen(true)}
+        onOpenTasbih={() => openTasbih('Wirid Sholawat Fatih', 100)}
         showReadingSettings
         onOpenReadingSettings={() => setSettingsOpen(true)}
       />
@@ -291,12 +292,7 @@ export default function SholawatFatihScreen() {
         showTranslationOption
       />
 
-      <TasbihModal
-        visible={tasbihOpen}
-        label="Wirid Sholawat Fatih"
-        target={100}
-        onClose={() => setTasbihOpen(false)}
-      />
+      <TasbihModal {...tasbihModalProps} />
     </AppShell>
   );
 }

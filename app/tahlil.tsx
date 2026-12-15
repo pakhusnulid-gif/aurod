@@ -13,6 +13,7 @@ import { BottomNav } from '@/components/BottomNav';
 import { Navbar } from '@/components/Navbar';
 import { ReadingSettingsModal } from '@/components/ReadingSettingsModal';
 import { TasbihModal } from '@/components/TasbihModal';
+import { useTasbih } from '@/hooks/useTasbih';
 import { Footer } from '@/components/Footer';
 import { useTheme } from '@/contexts/ThemeContext';
 import { colors, spacing, borderRadius } from '@/constants/theme';
@@ -33,7 +34,7 @@ export default function TahlilScreen() {
   const scrollViewRef = useRef<ScrollView>(null);
   const [activeTab, setActiveTab] = useState<TahlilTab>('tahlil');
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [tasbihOpen, setTasbihOpen] = useState(false);
+  const { openTasbih, modalProps: tasbihModalProps } = useTasbih();
 
   const horizontalPad = width < 480 ? spacing.md : spacing.lg;
   const arabicLineHeight = Math.round(fontSize * 1.85);
@@ -50,7 +51,7 @@ export default function TahlilScreen() {
         title="Tahlil dan Doa"
         showBack
         showTasbih
-        onOpenTasbih={() => setTasbihOpen(true)}
+        onOpenTasbih={() => openTasbih('Tahlil Utama (41x)', 41)}
         showReadingSettings
         onOpenReadingSettings={() => setSettingsOpen(true)}
       />
@@ -186,12 +187,7 @@ export default function TahlilScreen() {
         showTranslationOption={false}
       />
 
-      <TasbihModal
-        visible={tasbihOpen}
-        label="Tahlil Utama (41x)"
-        target={41}
-        onClose={() => setTasbihOpen(false)}
-      />
+      <TasbihModal {...tasbihModalProps} />
     </AppShell>
   );
 }

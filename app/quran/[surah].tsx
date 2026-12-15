@@ -3,7 +3,7 @@ import {
   View,
   Text,
   StyleSheet,
-  ScrollView,
+  FlatList,
   TouchableOpacity,
   useWindowDimensions,
 } from 'react-native';
@@ -12,8 +12,6 @@ import {
   Bookmark,
   BookmarkCheck,
   BookOpen,
-  ChevronLeft,
-  ChevronRight,
   Layers,
 } from 'lucide-react-native';
 import { AppShell } from '@/components/AppShell';
@@ -21,6 +19,8 @@ import { BottomNav } from '@/components/BottomNav';
 import { Footer } from '@/components/Footer';
 import { Navbar } from '@/components/Navbar';
 import { QuranAyahCard } from '@/components/QuranAyahCard';
+import { QuranNotFound } from '@/components/QuranNotFound';
+import { PrevNextNav } from '@/components/PrevNextNav';
 import { QuranAyahSheet } from '@/components/QuranAyahSheet';
 import { ReadingSettingsModal } from '@/components/ReadingSettingsModal';
 import { useTheme } from '@/contexts/ThemeContext';
@@ -71,7 +71,11 @@ export default function QuranSurahScreen() {
     };
   }, [surahId]);
 
-  const targetAyah = Number(ayahParam) || 1;
+  const rawTargetAyah = Math.floor(Number(ayahParam));
+  const targetAyah = Math.min(
+    Math.max(1, Number.isFinite(rawTargetAyah) && rawTargetAyah >= 1 ? rawTargetAyah : 1),
+    meta?.numAyah ?? 286
+  );
   const targetAyahData = useMemo(
     () => ayahs.find((ayah) => ayah.a === targetAyah),
     [ayahs, targetAyah]
@@ -80,8 +84,7 @@ export default function QuranSurahScreen() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [bookmarkedAyah, setBookmarkedAyah] = useState<number | null>(null);
   const [activeAyah, setActiveAyah] = useState<QuranAyah | null>(null);
-  const scrollRef = useRef<ScrollView>(null);
-  const ayahOffsets = useRef<Record<number, number>>({});
+  const scrollRef = useRef<FlatList<QuranAyah>>(null);
 
   const horizontalPad = width < 480 ? spacing.md : spacing.lg;
   const headerArabicSize = Math.min(fontSize + 10, 42);
@@ -112,15 +115,12 @@ export default function QuranSurahScreen() {
   }, [meta, surahId, targetAyah, targetAyahData]);
 
   useEffect(() => {
-    if (!meta || !ayahParam) return;
+    if (!meta || !ayahParam || ayahs.length === 0) return;
     const timer = setTimeout(() => {
-      const offset = ayahOffsets.current[targetAyah];
-      if (typeof offset === 'number') {
-        scrollRef.current?.scrollTo({ y: Math.max(0, offset - 12), animated: true });
-      }
-    }, 400);
+      scrollRef.current?.scrollToIndex({ index: targetAyah - 1, animated: false });
+    }, 100);
     return () => clearTimeout(timer);
-  }, [meta, ayahParam, targetAyah]);
+  }, [meta, ayahParam, targetAyah, ayahs.length]);
 
   const handleBookmark = useCallback(
     async (ayahNumber: number) => {
@@ -143,6 +143,21 @@ export default function QuranSurahScreen() {
     [ayahs, bookmarkedAyah, meta, surahId]
   );
 
+  const handleOpenAyah = useCallback((ayah: QuranAyah) => {
+    setActiveAyah(ayah);
+  }, []);
+
+  const renderAyah = useCallback(
+    ({ item }: { item: QuranAyah }) => (
+      <QuranAyahCard
+        ayah={item}
+        bookmarked={bookmarkedAyah === item.a}
+        onOpenActions={handleOpenAyah}
+      />
+    ),
+    [bookmarkedAyah, handleOpenAyah]
+  );
+
   const goToSurah = (nextSurah: number) => {
     router.replace({
       pathname: '/quran/[surah]',
@@ -151,17 +166,7 @@ export default function QuranSurahScreen() {
   };
 
   if (!meta) {
-    return (
-      <AppShell maxWidth={680}>
-        <Navbar title="Al-Qur'an" showBack />
-        <View style={styles.notFound}>
-          <Text style={[styles.notFoundText, { color: themeColors.textSecondary }]}>
-            Surah tidak ditemukan.
-          </Text>
-        </View>
-        <BottomNav active="quran" />
-      </AppShell>
-    );
+    return <QuranNotFound navbarTitle="Al-Qur'an" message="Surah tidak ditemukan." />;
   }
 
   const isBookmarkedStart = bookmarkedAyah === 1;
@@ -176,12 +181,26 @@ export default function QuranSurahScreen() {
         onOpenReadingSettings={() => setSettingsOpen(true)}
       />
 
-      <ScrollView
+      <FlatList
         ref={scrollRef}
+        key={surahId}
+        data={ayahs}
+        keyExtractor={(ayah) => `${surahId}-${ayah.a}`}
+        renderItem={renderAyah}
+        onScrollToIndexFailed={({ index, averageItemLength }) => {
+          scrollRef.current?.scrollToOffset({
+            offset: averageItemLength * index,
+            animated: false,
+          });
+          setTimeout(() => {
+            scrollRef.current?.scrollToIndex({ index, animated: false });
+          }, 300);
+        }}
         style={styles.scroll}
         contentContainerStyle={[styles.content, { paddingHorizontal: horizontalPad }]}
         showsVerticalScrollIndicator={false}
-      >
+        ListHeaderComponent={
+          <>
         <View
           style={[
             styles.headerCard,
@@ -359,74 +378,30 @@ export default function QuranSurahScreen() {
           </Text>
         )}
 
-        {ayahs.map((ayah) => (
-          <QuranAyahCard
-            key={`${surahId}-${ayah.a}`}
-            ayah={ayah}
-            bookmarked={bookmarkedAyah === ayah.a}
-            onOpenActions={() => setActiveAyah(ayah)}
-            onLayout={(event) => {
-              ayahOffsets.current[ayah.a] = event.nativeEvent.layout.y;
-            }}
+          </>
+        }
+        ListFooterComponent={
+          <>
+
+        <PrevNextNav
+            prevValue={surahId > 1 ? getSurahName(surahId - 1) : '—'}
+            nextValue={surahId < 114 ? getSurahName(surahId + 1) : '—'}
+            onPrev={() => goToSurah(surahId - 1)}
+            onNext={() => goToSurah(surahId + 1)}
+            prevDisabled={surahId <= 1}
+            nextDisabled={surahId >= 114}
+            prevAccessibilityLabel="Surah sebelumnya"
+            nextAccessibilityLabel="Surah berikutnya"
           />
-        ))}
-
-        <View style={styles.surahNavRow}>
-          <TouchableOpacity
-            activeOpacity={0.75}
-            disabled={surahId <= 1}
-            onPress={() => goToSurah(surahId - 1)}
-            style={[
-              styles.surahNavButton,
-              {
-                backgroundColor: themeColors.card,
-                borderColor: themeColors.border,
-              },
-              surahId <= 1 && styles.disabled,
-            ]}
-            accessibilityRole="button"
-            accessibilityLabel="Surah sebelumnya"
-          >
-            <ChevronLeft color={themeColors.textSecondary} size={17} />
-            <Text
-              style={[styles.surahNavText, { color: themeColors.textSecondary }]}
-              numberOfLines={1}
-            >
-              {surahId > 1 ? getSurahName(surahId - 1) : '\u2014'}
-            </Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            activeOpacity={0.75}
-            disabled={surahId >= 114}
-            onPress={() => goToSurah(surahId + 1)}
-            style={[
-              styles.surahNavButton,
-              {
-                backgroundColor: themeColors.card,
-                borderColor: themeColors.border,
-              },
-              surahId >= 114 && styles.disabled,
-            ]}
-            accessibilityRole="button"
-            accessibilityLabel="Surah berikutnya"
-          >
-            <Text
-              style={[styles.surahNavText, { color: themeColors.textSecondary }]}
-              numberOfLines={1}
-            >
-              {surahId < 114 ? getSurahName(surahId + 1) : '\u2014'}
-            </Text>
-            <ChevronRight color={themeColors.textSecondary} size={17} />
-          </TouchableOpacity>
-        </View>
 
         <Text style={[styles.attribution, { color: themeColors.textSecondary }]}>
           Sumber data: Kementerian Agama RI
         </Text>
 
         <Footer />
-      </ScrollView>
+          </>
+        }
+      />
 
       <QuranAyahSheet
         ayah={activeAyah}
@@ -522,42 +497,9 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginVertical: spacing.md,
   },
-  surahNavRow: {
-    flexDirection: 'row',
-    gap: spacing.sm,
-    marginTop: spacing.lg,
-  },
-  surahNavButton: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 4,
-    minHeight: 46,
-    paddingHorizontal: spacing.sm,
-    borderRadius: borderRadius.md,
-    borderWidth: 1,
-  },
-  surahNavText: {
-    flexShrink: 1,
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  disabled: {
-    opacity: 0.4,
-  },
   attribution: {
     fontSize: 10.5,
     textAlign: 'center',
     marginTop: spacing.md,
-  },
-  notFound: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: spacing.lg,
-  },
-  notFoundText: {
-    fontSize: 14,
   },
 });

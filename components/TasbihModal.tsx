@@ -1,17 +1,15 @@
 import React, { useState, useEffect } from 'react';
 import {
-  Modal,
   View,
   Text,
   TouchableOpacity,
-  Pressable,
   StyleSheet,
   Platform,
 } from 'react-native';
 import * as Haptics from 'expo-haptics';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RotateCcw, X, CheckCircle2 } from 'lucide-react-native';
 import { useTheme } from '@/contexts/ThemeContext';
+import { BottomSheet } from '@/components/BottomSheet';
 import { colors, spacing, borderRadius } from '@/constants/theme';
 
 interface TasbihModalProps {
@@ -23,7 +21,6 @@ interface TasbihModalProps {
 
 export function TasbihModal({ visible, label, target, onClose }: TasbihModalProps) {
   const { theme } = useTheme();
-  const insets = useSafeAreaInsets();
   const themeColors = colors[theme];
   const [count, setCount] = useState(0);
 
@@ -59,24 +56,7 @@ export function TasbihModal({ visible, label, target, onClose }: TasbihModalProp
   const isCompleted = count >= safeTarget;
 
   return (
-    <Modal
-      visible={visible}
-      transparent
-      animationType="fade"
-      onRequestClose={onClose}
-    >
-      <Pressable style={styles.backdrop} onPress={onClose}>
-        <Pressable
-          onPress={(e) => e.stopPropagation()}
-          style={[
-            styles.sheet,
-            {
-              backgroundColor: themeColors.card,
-              borderColor: themeColors.border,
-              paddingBottom: Math.max(insets.bottom, spacing.md) + spacing.sm,
-            },
-          ]}
-        >
+    <BottomSheet visible={visible} onClose={onClose}>
           <View style={styles.header}>
             <View style={styles.headerTextWrap}>
               <Text style={[styles.eyebrow, { color: themeColors.primary }]}>
@@ -173,29 +153,11 @@ export function TasbihModal({ visible, label, target, onClose }: TasbihModalProp
               </Text>
             </TouchableOpacity>
           </View>
-        </Pressable>
-      </Pressable>
-    </Modal>
+    </BottomSheet>
   );
 }
 
 const styles = StyleSheet.create({
-  backdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(2, 6, 23, 0.55)',
-    justifyContent: 'flex-end',
-    alignItems: 'center',
-  },
-  sheet: {
-    width: '100%',
-    maxWidth: 520,
-    borderTopLeftRadius: borderRadius.xl,
-    borderTopRightRadius: borderRadius.xl,
-    borderWidth: 1,
-    borderBottomWidth: 0,
-    paddingHorizontal: spacing.md + 4,
-    paddingTop: spacing.md,
-  },
   header: {
     flexDirection: 'row',
     alignItems: 'flex-start',

@@ -25,6 +25,7 @@ import {
   calculatePrayerTimes,
   getNextPrayer,
   getNextPrayerCountdown,
+  isTubanCoordinates,
   PrayerTimesResult,
 } from '@/utils/prayerTimes';
 import { gregorianToHijri, formatHijriDate } from '@/utils/hijriDate';
@@ -124,7 +125,11 @@ export function PrayerDetailModal({
   const sourceLabel =
     times.source === 'kemenag-tuban-2026'
       ? 'Jadwal Resmi Kemenag Kab. Tuban 2026'
-      : 'Perhitungan Astronomis';
+      : times.source === 'fallback'
+        ? 'Jadwal cadangan (perhitungan tidak valid)'
+        : isTubanCoordinates(latitude, longitude)
+          ? 'Perhitungan Astronomis — jadwal resmi Kemenag tahun ini belum tersedia'
+          : 'Perhitungan Astronomis';
 
   return (
     <Modal

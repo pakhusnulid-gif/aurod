@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, useWindowDimensions } from 'react-native';
-import { Repeat } from 'lucide-react-native';
 import { AppShell } from '@/components/AppShell';
 import { BottomNav } from '@/components/BottomNav';
 import { Navbar } from '@/components/Navbar';
 import { ReadingSettingsModal } from '@/components/ReadingSettingsModal';
 import { TasbihModal } from '@/components/TasbihModal';
+import { TasbihChip } from '@/components/TasbihChip';
+import { useTasbih } from '@/hooks/useTasbih';
 import { Footer } from '@/components/Footer';
 import { useTheme } from '@/contexts/ThemeContext';
 import { colors, spacing, borderRadius } from '@/constants/theme';
@@ -19,7 +20,7 @@ export default function TawassulScreen() {
   const themeColors = colors[theme];
   const arabicFontFamily = getArabicFontFamily(arabicFont, 'regular');
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [tasbihState, setTasbihState] = useState<{ label: string; target: number } | null>(null);
+  const { openTasbih, modalProps: tasbihModalProps } = useTasbih();
 
   const horizontalPad = width < 480 ? spacing.md : spacing.lg;
   const arabicLineHeight = Math.round(fontSize * 1.85);
@@ -49,24 +50,7 @@ export default function TawassulScreen() {
                 {item.text}
               </Text>
               {target && (
-                <TouchableOpacity
-                  onPress={() => setTasbihState({ label: item.title, target })}
-                  activeOpacity={0.75}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Buka tasbih penghitung ${target} kali untuk ${item.title}`}
-                  style={[
-                    styles.tasbihChip,
-                    {
-                      backgroundColor: themeColors.badgeSuccessBg,
-                      borderColor: themeColors.badgeSuccessBorder,
-                    },
-                  ]}
-                >
-                  <Repeat color={themeColors.badgeSuccessText} size={14} />
-                  <Text style={[styles.tasbihChipText, { color: themeColors.badgeSuccessText }]}>
-                    Tasbih {target}x
-                  </Text>
-                </TouchableOpacity>
+                <TasbihChip label={item.title} target={target} onPress={openTasbih} />
               )}
             </View>
           );
@@ -97,12 +81,7 @@ export default function TawassulScreen() {
         showTranslationOption={false}
       />
 
-      <TasbihModal
-        visible={Boolean(tasbihState)}
-        label={tasbihState?.label ?? ''}
-        target={tasbihState?.target ?? 10}
-        onClose={() => setTasbihState(null)}
-      />
+      <TasbihModal {...tasbihModalProps} />
     </AppShell>
   );
 }
@@ -120,22 +99,6 @@ const styles = StyleSheet.create({
   },
   itemContainer: {
     marginBottom: spacing.lg,
-  },
-  tasbihChip: {
-    alignSelf: 'flex-end',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    minHeight: 36,
-    paddingHorizontal: spacing.sm + 4,
-    paddingVertical: 6,
-    borderRadius: borderRadius.full,
-    borderWidth: 1,
-    marginTop: spacing.xs,
-  },
-  tasbihChipText: {
-    fontSize: 12,
-    fontWeight: '600',
   },
   divider: {
     height: 1,
