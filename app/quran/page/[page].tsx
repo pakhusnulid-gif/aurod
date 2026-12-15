@@ -6,6 +6,7 @@ import {
   ScrollView,
   TouchableOpacity,
   PanResponder,
+  Animated,
   useWindowDimensions,
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -116,6 +117,39 @@ export default function QuranPageScreen() {
   const [activeAyah, setActiveAyah] = useState<QuranAyah | null>(null);
   const scrollRef = useRef<ScrollView>(null);
 
+  // Mode layar bersih: satu ketuk di area baca menyembunyikan Navbar+toolbar,
+  // ketuk lagi menampilkannya (seperti NU Online). Ukuran teks TIDAK berubah.
+  const [chromeVisible, setChromeVisible] = useState(true);
+  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
+  const tapTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const cancelScheduledChromeToggle = useCallback(() => {
+    if (tapTimerRef.current) {
+      clearTimeout(tapTimerRef.current);
+      tapTimerRef.current = null;
+    }
+  }, []);
+  const scheduleChromeToggle = useCallback(() => {
+    cancelScheduledChromeToggle();
+    // Tunda sebentar: bila ketukan ternyata pada kata ayat, onPress kata akan
+    // membatalkan ini dan membuka sheet ayat (bukan toggle menu).
+    tapTimerRef.current = setTimeout(() => {
+      tapTimerRef.current = null;
+      setChromeVisible((v) => !v);
+    }, 300);
+  }, [cancelScheduledChromeToggle]);
+
+  // Pager geser: dragX mengikuti jari, halaman tetangga tampil bersebelahan.
+  const [dragX] = useState(() => new Animated.Value(0));
+  const [dragDirection, setDragDirection] = useState(0); // 1 = berikutnya, -1 = sebelumnya
+  const dragDirectionRef = useRef(0);
+  const navigatingRef = useRef(false);
+  const setDragSign = useCallback((sign: number) => {
+    if (dragDirectionRef.current !== sign) {
+      dragDirectionRef.current = sign;
+      setDragDirection(sign);
+    }
+  }, []);
+
   // Mode mushaf full-bleed: padding konten + padding frame total ≈16-20dp
   // agar lebar teks maksimal (huruf bisa lebih besar). Mode cadangan tetap.
   const horizontalPad = mushafLines
@@ -164,16 +198,21 @@ export default function QuranPageScreen() {
     [bookmark]
   );
 
-  const handleSelectAyah = useCallback((ayah: QuranAyah) => {
-    setActiveAyah(ayah);
-  }, []);
+  const handleSelectAyah = useCallback(
+    (ayah: QuranAyah) => {
+      cancelScheduledChromeToggle();
+      setActiveAyah(ayah);
+    },
+    [cancelScheduledChromeToggle]
+  );
 
   const handleSelectAyahByKey = useCallback(
     (surah: number, ayah: number) => {
+      cancelScheduledChromeToggle();
       const found = ayahByKey.get(`${surah}-${ayah}`);
       if (found) setActiveAyah(found);
     },
-    [ayahByKey]
+    [ayahByKey, cancelScheduledChromeToggle]
   );
 
   const isBookmarkedByKey = useCallback(
@@ -208,24 +247,79 @@ export default function QuranPageScreen() {
     });
   };
 
-  // Swipe halaman sesuai arah baca Arab: geser kiri→kanan (dx > 0) ke halaman
-  // BERIKUTNYA, geser kanan→kiri ke halaman SEBELUMNYA. Hanya tangkap gerak
-  // yang dominan horizontal agar scroll vertikal & ketuk ayat tidak terganggu.
+  // Kembali ke posisi semula bila swipe dibatalkan/di bawah ambang.
+  const springBack = useCallback(() => {
+    Animated.spring(dragX, {
+      toValue: 0,
+      useNativeDriver: true,
+      speed: 20,
+      bounciness: 4,
+    }).start(() => setDragSign(0));
+  }, [dragX, setDragSign]);
+
+  // Animasi lanjut ke halaman tujuan (sign +1 = berikutnya, -1 = sebelumnya):
+  // halaman aktif bergeser penuh searah swipe, lalu navigasi.
+  const animateToPage = useCallback(
+    (sign: 1 | -1) => {
+      if (navigatingRef.current) return;
+      const target = sign > 0 ? pageNumber + 1 : pageNumber - 1;
+      if (target < 1 || target > TOTAL_PAGES) {
+        springBack();
+        return;
+      }
+      navigatingRef.current = true;
+      setDragSign(sign);
+      Animated.timing(dragX, {
+        toValue: sign * width,
+        duration: 240,
+        useNativeDriver: true,
+      }).start(({ finished }) => {
+        if (finished) goToPage(target);
+      });
+    },
+    // goToPage dibuat ulang tiap render; responder di-refresh lewat pageNumber.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [pageNumber, width, dragX, setDragSign, springBack]
+  );
+
+  // Swipe halaman mengikuti jari sesuai arah baca Arab: geser kiri→kanan
+  // (dx > 0) menarik halaman BERIKUTNYA dari kiri, kanan→kiri SEBELUMNYA.
+  // Hanya tangkap gerak dominan horizontal agar scroll vertikal & ketuk
+  // ayat tidak terganggu. Di tepi (hal. 1/604) arah keluar tidak ditangkap.
   const pageSwipeResponder = useMemo(
     () =>
       PanResponder.create({
-        onMoveShouldSetPanResponder: (_, g) =>
-          Math.abs(g.dx) > 14 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
-        onPanResponderRelease: (_, g) => {
-          if (Math.abs(g.dx) < 70) return;
-          if (g.dx > 0) goToPage(pageNumber + 1);
-          else goToPage(pageNumber - 1);
+        onMoveShouldSetPanResponder: (_, g) => {
+          if (Math.abs(g.dx) <= 14 || Math.abs(g.dx) <= Math.abs(g.dy) * 1.5) {
+            return false;
+          }
+          return g.dx > 0 ? pageNumber < TOTAL_PAGES : pageNumber > 1;
         },
+        onPanResponderMove: (_, g) => {
+          setDragSign(g.dx >= 0 ? 1 : -1);
+          dragX.setValue(g.dx);
+        },
+        onPanResponderRelease: (_, g) => {
+          if (Math.abs(g.dx) >= 70) {
+            animateToPage(g.dx > 0 ? 1 : -1);
+          } else {
+            springBack();
+          }
+        },
+        onPanResponderTerminate: () => springBack(),
       }),
-    // goToPage dibuat ulang tiap render; cukup refresh responder saat halaman berubah.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [pageNumber]
+    [pageNumber, dragX, setDragSign, animateToPage, springBack]
   );
+
+  // Halaman baru termuat: reset posisi pager & tampilkan lagi menu.
+  useEffect(() => {
+    dragX.setValue(0);
+    dragDirectionRef.current = 0;
+    setDragDirection(0);
+    navigatingRef.current = false;
+    setChromeVisible(true);
+  }, [pageNumber, dragX]);
 
   if (!pageMeta) {
     return <QuranNotFound navbarTitle="Halaman" message="Halaman tidak ditemukan." />;
@@ -242,7 +336,7 @@ export default function QuranPageScreen() {
     spacing.xs + // paddingTop ekstra di Navbar
     (spacing.xs + 2) + // paddingBottom Navbar
     44 + // minHeight baris Navbar
-    (isMushafMode ? 18 : 0) + // baris subtitle
+    (isMushafMode ? 22 : 0) + // baris subtitle
     1; // borderBottom
   const toolbarHeight =
     (spacing.xs + 2) + 44 + Math.max(insets.bottom, spacing.xs);
@@ -260,26 +354,94 @@ export default function QuranPageScreen() {
       (!pageMeta.catchWord ? 26 : 0) // baris penanda akhir mushaf (harap. terakhir saja)
   );
 
+  // Halaman tetangga untuk pager geser (hanya mode mushaf yang punya baris statis).
+  const neighborPageNumber = dragDirection > 0 ? pageNumber + 1 : pageNumber - 1;
+  const neighborLines =
+    dragDirection !== 0 ? MUSHAF_LINES[neighborPageNumber] : undefined;
+  const neighborTranslateX = Animated.subtract(dragX, dragDirection * width);
+
   return (
     <AppShell maxWidth={680}>
-      <Navbar
-        title={`Halaman ${pageNumber}`}
-        subtitle={
-          isMushafMode
-            ? `${getPageJuzLabel(pageMeta)} · ${getSurahName(pageMeta.surahStart)}`
-            : undefined
-        }
-        showBack
-        showReadingSettings
-        onOpenReadingSettings={() => setSettingsOpen(true)}
-      />
+      {chromeVisible ? (
+        <Navbar
+          title={`Halaman ${pageNumber}`}
+          subtitle={
+            isMushafMode
+              ? `${getPageJuzLabel(pageMeta)} · ${getSurahName(pageMeta.surahStart)}`
+              : undefined
+          }
+          showBack
+          showReadingSettings
+          onOpenReadingSettings={() => setSettingsOpen(true)}
+        />
+      ) : null}
 
       <View style={styles.scrollWrap} {...pageSwipeResponder.panHandlers}>
+      {/* Halaman tetangga untuk efek pager saat swipe */}
+      {neighborLines ? (
+        <Animated.View
+          pointerEvents="none"
+          style={[
+            styles.pagerPane,
+            {
+              backgroundColor: themeColors.background,
+              transform: [{ translateX: neighborTranslateX }],
+            },
+          ]}
+        >
+          <View
+            style={[
+              styles.content,
+              { paddingHorizontal: horizontalPad },
+            ]}
+          >
+            <View style={styles.pagerPaneFrame}>
+              <MushafPageView
+                pageNumber={neighborPageNumber}
+                lines={neighborLines}
+                isBookmarked={isBookmarkedByKey}
+                onSelectAyah={handleSelectAyahByKey}
+                fontSize={pageFontSize}
+                lineHeight={mushafLineHeight}
+                availableHeight={mushafAvailableHeight}
+                fontFamily={arabicFontRegular}
+                fontFamilyBold={arabicFontBold}
+                textColor={themeColors.text}
+                primaryColor={themeColors.primary}
+                accentColor={theme === 'dark' ? '#C5A880' : '#A27B36'}
+                highlightColor={theme === 'dark' ? 'rgba(52, 211, 153, 0.18)' : '#FEF3C7'}
+                bandBg={themeColors.surface}
+              />
+            </View>
+          </View>
+        </Animated.View>
+      ) : null}
+
+      <Animated.View
+        style={[styles.pagerCurrent, { transform: [{ translateX: dragX }] }]}
+      >
       <ScrollView
         ref={scrollRef}
         style={styles.scroll}
         contentContainerStyle={[styles.content, { paddingHorizontal: horizontalPad }]}
         showsVerticalScrollIndicator={false}
+        onTouchStart={(e) => {
+          const t = e.nativeEvent.touches?.[0];
+          touchStartRef.current = t ? { x: t.pageX, y: t.pageY } : null;
+        }}
+        onTouchEnd={(e) => {
+          const start = touchStartRef.current;
+          const t = e.nativeEvent.changedTouches?.[0];
+          touchStartRef.current = null;
+          if (!start || !t) return;
+          const moved = Math.max(
+            Math.abs(t.pageX - start.x),
+            Math.abs(t.pageY - start.y)
+          );
+          // Ketukan (nyaris tanpa bergerak) di area baca = toggle mode bersih.
+          // Ketukan pada kata ayat dibatalkan oleh onPress kata (lihat handler).
+          if (moved < 14) scheduleChromeToggle();
+        }}
       >
         {/* Lembar mushaf: satu blok teks mengalir, dibingkai seperti halaman cetak.
             Info "15 baris mengikuti mushaf cetak" kini ada di Pengaturan Bacaan. */}
@@ -483,10 +645,28 @@ export default function QuranPageScreen() {
         )}
 
       </ScrollView>
+      </Animated.View>
+
+      {/* Mode bersih: hanya nomor halaman kecil di tengah bawah (seperti NU Online) */}
+      {!chromeVisible ? (
+        <Text
+          pointerEvents="none"
+          style={[
+            styles.cleanPageNumber,
+            {
+              color: themeColors.textSecondary,
+              bottom: Math.max(insets.bottom, spacing.xs) + 2,
+            },
+          ]}
+        >
+          {pageNumber}
+        </Text>
+      ) : null}
       </View>
 
       {/* Toolbar bawah tetap (pengganti BottomNav + tombol aksi + prev/next):
           ikon saja, selalu terlihat, tidak ikut scroll */}
+      {chromeVisible ? (
       <View
         style={[
           styles.toolbar,
@@ -500,7 +680,7 @@ export default function QuranPageScreen() {
         {/* Arah baca Arab: Berikutnya di kiri (‹), Sebelumnya di kanan (›) */}
         <TouchableOpacity
           activeOpacity={0.7}
-          onPress={() => goToPage(pageNumber + 1)}
+          onPress={() => animateToPage(1)}
           disabled={pageNumber >= TOTAL_PAGES}
           accessibilityRole="button"
           accessibilityLabel="Halaman berikutnya"
@@ -564,7 +744,7 @@ export default function QuranPageScreen() {
 
         <TouchableOpacity
           activeOpacity={0.7}
-          onPress={() => goToPage(pageNumber - 1)}
+          onPress={() => animateToPage(-1)}
           disabled={pageNumber <= 1}
           accessibilityRole="button"
           accessibilityLabel="Halaman sebelumnya"
@@ -574,6 +754,7 @@ export default function QuranPageScreen() {
           <ChevronRight color={themeColors.text} size={22} />
         </TouchableOpacity>
       </View>
+      ) : null}
 
       <QuranAyahSheet
         ayah={activeAyah}
@@ -599,6 +780,28 @@ export default function QuranPageScreen() {
 const styles = StyleSheet.create({
   scrollWrap: {
     flex: 1,
+  },
+  pagerPane: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+  },
+  pagerPaneFrame: {
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+  },
+  pagerCurrent: {
+    flex: 1,
+  },
+  cleanPageNumber: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    textAlign: 'center',
+    fontSize: 12,
+    fontWeight: '600',
   },
   scroll: {
     flex: 1,
