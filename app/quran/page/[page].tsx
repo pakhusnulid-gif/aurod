@@ -31,7 +31,7 @@ import { colors, spacing, borderRadius } from '@/constants/theme';
 import { getArabicFontFamily } from '@/constants/arabicFonts';
 import {
   PAGE_BY_NUMBER,
-  MUSHAF_LINES,
+  getMushafLinesForPage,
   getAyahsForPage,
   type QuranAyah,
 } from '@/constants/quran';
@@ -110,7 +110,7 @@ export default function QuranPageScreen() {
     return map;
   }, [ayahs]);
   const firstAyah = ayahs[0];
-  const mushafLines = MUSHAF_LINES[pageNumber];
+  const mushafLines = getMushafLinesForPage(pageNumber);
 
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [bookmark, setBookmark] = useState<QuranPosition | null>(null);
@@ -364,7 +364,9 @@ export default function QuranPageScreen() {
   // Halaman tetangga untuk pager geser (hanya mode mushaf yang punya baris statis).
   const neighborPageNumber = dragDirection > 0 ? pageNumber + 1 : pageNumber - 1;
   const neighborLines =
-    dragDirection !== 0 ? MUSHAF_LINES[neighborPageNumber] : undefined;
+    dragDirection !== 0
+      ? getMushafLinesForPage(neighborPageNumber)
+      : undefined;
   const neighborTranslateX = Animated.subtract(dragX, dragDirection * width);
 
   return (

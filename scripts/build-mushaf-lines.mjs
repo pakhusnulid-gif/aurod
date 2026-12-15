@@ -12,12 +12,9 @@ import path from 'node:path';
 
 const ROOT = process.cwd();
 const DATA_DIR = path.join(ROOT, 'assets/data/quran');
-const OUT_FILE = path.join(ROOT, 'constants/quran/mushafLines.ts');
+const OUT_DIR = path.join(ROOT, 'constants/quran/mushaf');
 
-const DEFAULT_PAGES = [
-  ...Array.from({ length: 221 }, (_, i) => i + 1), // Al-Fatihah s.d. Yunus penuh (hal. 1-221)
-  262, 565, 604, // halaman pratinjau lain yang sudah ada
-];
+const DEFAULT_PAGES = Array.from({ length: 604 }, (_, i) => i + 1); // seluruh mushaf
 const pages = process.argv.slice(2).map(Number).filter(Number.isFinite);
 const targetPages = pages.length > 0 ? pages : DEFAULT_PAGES;
 
@@ -240,38 +237,56 @@ function main() {
       );
     }
 
-    // Gabungkan dengan halaman yang sudah ada: menjalankan script dengan
-    // daftar halaman tertentu tidak boleh menghapus halaman lain.
-    const merged = new Map();
-    if (fs.existsSync(OUT_FILE)) {
-      for (const line of fs.readFileSync(OUT_FILE, 'utf8').split('\n')) {
-        const match = line.match(/^\s*(\d+): (.*),?$/);
-        if (match) merged.set(Number(match[1]), match[2].replace(/,$/, ''));
+    // Tulis per file Juz di constants/quran/mushaf/juz{N}.ts, digabung dengan
+    // isi file juz yang sudah ada: menjalankan script dengan daftar halaman
+    // tertentu tidak boleh menghapus halaman lain. Pemetaan halaman->juz
+    // diambil dari pageIndex.
+    const pageToJuz = new Map();
+    const pageIndexSrc = fs.readFileSync(
+      path.join(ROOT, 'constants/quran/pageIndex.ts'),
+      'utf8'
+    );
+    for (const m of pageIndexSrc.matchAll(
+      /"page":\s*(\d+),\s*"juz":\s*\[\s*(\d+)/g
+    )) {
+      pageToJuz.set(Number(m[1]), Number(m[2]));
+    }
+
+    fs.mkdirSync(OUT_DIR, { recursive: true });
+    const affectedJuz = new Set(result.map(({ page }) => pageToJuz.get(page)));
+    for (const juz of affectedJuz) {
+      if (!juz) throw new Error('juz tidak ditemukan untuk salah satu halaman');
+      const filePath = path.join(OUT_DIR, `juz${juz}.ts`);
+      const merged = new Map();
+      if (fs.existsSync(filePath)) {
+        for (const line of fs.readFileSync(filePath, 'utf8').split('\n')) {
+          const match = line.match(/^\s*(\d+): (.*),?$/);
+          if (match) merged.set(Number(match[1]), match[2].replace(/,$/, ''));
+        }
       }
-    }
-    for (const { page, lines } of result) {
-      merged.set(page, JSON.stringify(lines));
-    }
-
-    const serialized = [...merged.entries()]
-      .sort(([a], [b]) => a - b)
-      .map(([page, linesJson]) => `  ${page}: ${linesJson},`)
-      .join('\n');
-
-    const file = `import type { MushafLine } from './types';
+      for (const { page, lines } of result) {
+        if (pageToJuz.get(page) === juz) {
+          merged.set(page, JSON.stringify(lines));
+        }
+      }
+      const serialized = [...merged.entries()]
+        .sort(([a], [b]) => a - b)
+        .map(([page, linesJson]) => `  ${page}: ${linesJson},`)
+        .join('\n');
+      const file = `import type { MushafLine } from '../types';
 
 /**
- * Peta baris mushaf 15 baris (pratinjau).
+ * Baris mushaf 15 baris untuk Juz ${juz}.
  * Dihasilkan oleh scripts/build-mushaf-lines.mjs — jangan diedit manual.
- * Pemenggalan baris: Quran.com. Teks: Kemenag RI.
+ * Pemenggalan baris & posisi kashida: Quran.com (uthmani). Teks: Kemenag RI.
  */
-export const MUSHAF_LINES: Record<number, MushafLine[]> = {
+export const JUZ_${juz}: Record<number, MushafLine[]> = {
 ${serialized}
 };
 `;
-
-    fs.writeFileSync(OUT_FILE, file);
-    console.log(`\nDitulis: ${path.relative(ROOT, OUT_FILE)}`);
+      fs.writeFileSync(filePath, file);
+      console.log(`Ditulis: ${path.relative(ROOT, filePath)}`);
+    }
   })().catch((error) => {
     console.error(error);
     process.exit(1);
