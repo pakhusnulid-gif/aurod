@@ -7,7 +7,7 @@ import {
   StyleSheet,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { MapPin, Calendar, ChevronRight } from 'lucide-react-native';
+import { MapPin } from 'lucide-react-native';
 import { useTheme } from '@/contexts/ThemeContext';
 import { colors, spacing, borderRadius } from '@/constants/theme';
 import {
@@ -72,30 +72,18 @@ export function HeroKubah({
           end={{ x: 0.8, y: 1 }}
           style={styles.overlay}
         >
-          <View style={styles.topRow}>
-            <View
-              style={[
-                styles.locationPill,
-                {
-                  backgroundColor: themeColors.heroPillBg,
-                  borderColor: themeColors.heroPillBorder,
-                },
-              ]}
+          {/* Lokasi: satu baris kecil, rata kiri. "8 Waktu" dihapus (sudah ada link Jadwal lengkap). */}
+          <View style={styles.locationRow}>
+            <MapPin color={themeColors.heroSubtext} size={12} />
+            <Text
+              style={[styles.locationText, { color: themeColors.heroSubtext }]}
+              numberOfLines={1}
             >
-              <MapPin color={themeColors.heroText} size={12} />
-              <Text style={[styles.locationText, { color: themeColors.heroText }]} numberOfLines={1}>
-                {city}, {region}
-              </Text>
-            </View>
-
-            <View style={styles.detailCue}>
-              <Text style={[styles.detailCueText, { color: themeColors.heroSubtext }]}>
-                8 Waktu
-              </Text>
-              <ChevronRight color={themeColors.heroSubtext} size={14} />
-            </View>
+              {city}, {region}
+            </Text>
           </View>
 
+          {/* Fokus utama: waktu berikutnya + hitung mundur */}
           <View style={styles.centerBlock}>
             <Text style={[styles.nextTitle, { color: themeColors.heroSubtext }]}>
               Menuju {countdown.name}
@@ -104,33 +92,19 @@ export function HeroKubah({
               <Text style={[styles.nextClock, { color: themeColors.heroText }]}>
                 {countdown.time}
               </Text>
-              <Text style={[styles.tzLabel, { color: themeColors.heroSubtext }]}>
-                WIB
-              </Text>
+              <Text style={[styles.tzLabel, { color: themeColors.heroSubtext }]}>WIB</Text>
             </View>
-            <View
-              style={[
-                styles.countdownPill,
-                {
-                  backgroundColor: themeColors.heroPillBg,
-                  borderColor: themeColors.heroPillBorder,
-                },
-              ]}
-            >
-              <Text style={[styles.countdownText, { color: themeColors.heroText }]}>
-                {countdown.countdownText}
-              </Text>
-            </View>
+            <Text style={[styles.countdownText, { color: themeColors.heroSubtext }]}>
+              {countdown.countdownText}
+            </Text>
           </View>
 
+          {/* Tanggal: Masehi + Hijriyah dalam satu blok tenang */}
           <View style={styles.dateFooter}>
-            <View style={styles.dateRow}>
-              <Calendar color={themeColors.heroSubtext} size={12} />
-              <Text style={[styles.gregorianText, { color: themeColors.heroText }]} numberOfLines={1}>
-                {dateText}
-              </Text>
-            </View>
-            <Text style={[styles.hijriText, { color: themeColors.heroSubtext }]}>
+            <Text style={[styles.gregorianText, { color: themeColors.heroText }]} numberOfLines={1}>
+              {dateText}
+            </Text>
+            <Text style={[styles.hijriText, { color: themeColors.heroSubtext }]} numberOfLines={1}>
               {hijriText}
             </Text>
           </View>
@@ -149,48 +123,30 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   overlay: {
-    paddingTop: spacing.sm,
+    paddingTop: spacing.sm + 2,
     paddingHorizontal: spacing.md,
-    paddingBottom: spacing.md + 6,
+    paddingBottom: spacing.lg,
   },
-  topRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: spacing.xs,
-    gap: spacing.xs,
-  },
-  locationPill: {
+  locationRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    paddingHorizontal: spacing.sm + 2,
-    paddingVertical: 4,
-    borderRadius: borderRadius.full,
-    borderWidth: 1,
-    flexShrink: 1,
+    alignSelf: 'flex-start',
   },
   locationText: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '600',
-  },
-  detailCue: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 2,
-  },
-  detailCueText: {
-    fontSize: 11,
-    fontWeight: '600',
+    flexShrink: 1,
   },
   centerBlock: {
     alignItems: 'center',
-    marginBottom: spacing.xs + 2,
+    marginTop: spacing.sm,
+    marginBottom: spacing.md,
   },
   nextTitle: {
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: '600',
-    marginBottom: 1,
+    marginBottom: 2,
   },
   timeRow: {
     flexDirection: 'row',
@@ -199,44 +155,31 @@ const styles = StyleSheet.create({
     gap: spacing.xs + 1,
   },
   nextClock: {
-    fontSize: 27,
-    lineHeight: 32,
+    fontSize: 40,
+    lineHeight: 46,
     fontWeight: '800',
     fontVariant: ['tabular-nums'],
     letterSpacing: 0.5,
   },
   tzLabel: {
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: '700',
-  },
-  countdownPill: {
-    paddingHorizontal: spacing.sm + 4,
-    paddingVertical: 2,
-    borderRadius: borderRadius.full,
-    borderWidth: 1,
-    marginTop: 4,
   },
   countdownText: {
-    fontSize: 12,
-    fontWeight: '700',
+    fontSize: 14,
+    fontWeight: '600',
     fontVariant: ['tabular-nums'],
+    marginTop: 2,
   },
   dateFooter: {
     alignItems: 'center',
     gap: 2,
   },
-  dateRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-  },
   gregorianText: {
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: '600',
   },
   hijriText: {
-    fontSize: 11,
-    fontStyle: 'italic',
+    fontSize: 12,
   },
 });
-

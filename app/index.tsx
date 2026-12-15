@@ -9,142 +9,56 @@ import {
   Linking,
   useWindowDimensions,
   Platform,
+  type ImageSourcePropType,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import { ChevronRight, Download } from 'lucide-react-native';
-import {
-  QuranMenuIcon,
-  YasinMenuIcon,
-  AurodMenuIcon,
-  TawassulMenuIcon,
-  TahlilMenuIcon,
-  SholawatFatihMenuIcon,
-  WebKasanMenuIcon,
-} from '@/components/MenuColoredIcons';
+import { ArrowUpRight, ChevronRight, Download } from 'lucide-react-native';
 import { AppShell } from '@/components/AppShell';
 import { BottomNav } from '@/components/BottomNav';
 import { Navbar } from '@/components/Navbar';
 import { HeroKubah } from '@/components/HeroKubah';
 import { PrayerTimes } from '@/components/PrayerTimes';
+import { WebKasanMenuIcon } from '@/components/MenuColoredIcons';
 import { PrayerDetailModal } from '@/components/PrayerDetailModal';
 import { PwaInstallModal } from '@/components/PwaInstallModal';
 import { Footer } from '@/components/Footer';
 import { useTheme } from '@/contexts/ThemeContext';
 import { usePwaInstall } from '@/hooks/usePwaInstall';
 import { colors, spacing, borderRadius } from '@/constants/theme';
-import { getArabicFontFamily } from '@/constants/arabicFonts';
 import { getCurrentLocation, LocationData } from '@/utils/locationService';
 
 const SANAD_IMAGE = require('@/assets/images/sanad-kitab.jpg');
 const MAJELIS_IMAGE = require('@/assets/images/majelis-rutinan.jpg');
+// Ikon webp baru (256px).
+const TAWASSUL_ICON = require('@/assets/icon/tawassul.webp');
+const TAHLIL_ICON = require('@/assets/icon/tahlil.webp');
+const SHOLAWAT_ICON = require('@/assets/icon/sholawat-fatih.webp');
 
-type AppRoute =
-  | '/quran'
-  | '/yasin'
-  | '/aurod'
-  | '/tawassul'
-  | '/tahlil'
-  | '/sholawat-fatih';
+type AppRoute = '/tawassul' | '/tahlil' | '/sholawat-fatih';
 
 interface MenuItem {
   id: number;
-  titleArabic: string;
-  titleLatin: string;
+  title: string;
   route?: AppRoute;
   externalUrl?: string;
-  IconComponent: React.ComponentType<{ size?: number }>;
-  accentColor: string;
-  bgLight: string;
-  borderLight: string;
-  bgDark: string;
-  borderDark: string;
+  /** Ikon SVG lama (MenuColoredIcons) bila tidak ada `image`. */
+  Icon?: React.ComponentType<{ size?: number }>;
+  /** Ikon webp baru — bila ada, didahulukan atas `Icon`. */
+  image?: ImageSourcePropType;
 }
 
+/**
+ * Beranda hanya memuat amalan yang TIDAK ada di bottom nav.
+ * Al-Qur'an, Yasin Fadhilah, dan Aurod sudah jadi tab bawah (tidak dobel).
+ * Tawassul, Tahlil & Sholawat memakai ikon webp baru; Web Kasan SVG lama,
+ * semuanya dalam badge latar seragam (calloutBg).
+ * Label Indonesia saja; teks Arab muncul di halaman bacaan masing-masing.
+ */
 const MENU_ITEMS: MenuItem[] = [
-  {
-    id: 1,
-    titleArabic: 'يٰس فَضِيْلَةُ أَلْفِ الصَّحْبِ',
-    titleLatin: 'Yasin Fadhilah Alfas Shohbi',
-    route: '/yasin',
-    IconComponent: YasinMenuIcon,
-    accentColor: '#059669',
-    bgLight: '#ECFDF5',
-    borderLight: '#A7F3D0',
-    bgDark: '#062E22',
-    borderDark: 'rgba(52, 211, 153, 0.35)',
-  },
-  {
-    id: 2,
-    titleArabic: 'أَوْرَادُ النِّظَامِيَّة',
-    titleLatin: 'Aurod An-Nidhomiyyah',
-    route: '/aurod',
-    IconComponent: AurodMenuIcon,
-    accentColor: '#0D9488',
-    bgLight: '#F0FDFA',
-    borderLight: '#99F6E4',
-    bgDark: '#042F2E',
-    borderDark: 'rgba(45, 212, 191, 0.35)',
-  },
-  {
-    id: 3,
-    titleArabic: 'التَّوَسُّلُ',
-    titleLatin: 'Tawassul',
-    route: '/tawassul',
-    IconComponent: TawassulMenuIcon,
-    accentColor: '#D97706',
-    bgLight: '#FFFBEB',
-    borderLight: '#FDE68A',
-    bgDark: '#261C08',
-    borderDark: 'rgba(251, 191, 36, 0.35)',
-  },
-  {
-    id: 4,
-    titleArabic: 'التَّهْلِيْلُ وَالدُّعَاءُ',
-    titleLatin: 'Tahlil dan Doa',
-    route: '/tahlil',
-    IconComponent: TahlilMenuIcon,
-    accentColor: '#047857',
-    bgLight: '#E8F5E9',
-    borderLight: '#C8E6C9',
-    bgDark: '#0D2B24',
-    borderDark: 'rgba(52, 211, 153, 0.3)',
-  },
-  {
-    id: 5,
-    titleArabic: 'الصَّلَوَاتُ الْفَاتِحُ',
-    titleLatin: 'Sholawat Fatih',
-    route: '/sholawat-fatih',
-    IconComponent: SholawatFatihMenuIcon,
-    accentColor: '#B45309',
-    bgLight: '#FEF3C7',
-    borderLight: '#FCD34D',
-    bgDark: '#271A07',
-    borderDark: 'rgba(251, 191, 36, 0.35)',
-  },
-  {
-    id: 6,
-    titleArabic: 'مَوْقِعُ كَسَانْ',
-    titleLatin: 'Web Kasan',
-    externalUrl: 'https://kasantuban.org',
-    IconComponent: WebKasanMenuIcon,
-    accentColor: '#059669',
-    bgLight: '#FFFFFF',
-    borderLight: '#A7F3D0',
-    bgDark: '#FFFFFF',
-    borderDark: 'rgba(52, 211, 153, 0.55)',
-  },
-  {
-    id: 7,
-    titleArabic: 'الْقُرْآنُ الْكَرِيْمُ',
-    titleLatin: "Al-Qur'an",
-    route: '/quran',
-    IconComponent: QuranMenuIcon,
-    accentColor: '#0F766E',
-    bgLight: '#F0FDFA',
-    borderLight: '#99F6E4',
-    bgDark: '#042F2E',
-    borderDark: 'rgba(45, 212, 191, 0.35)',
-  },
+  { id: 1, title: 'Tawassul', route: '/tawassul', image: TAWASSUL_ICON },
+  { id: 2, title: 'Tahlil dan Doa', route: '/tahlil', image: TAHLIL_ICON },
+  { id: 3, title: 'Sholawat Fatih', route: '/sholawat-fatih', image: SHOLAWAT_ICON },
+  { id: 4, title: 'Web Kasan', externalUrl: 'https://kasantuban.org', Icon: WebKasanMenuIcon },
 ];
 
 const DEFAULT_LOCATION: LocationData = {
@@ -156,10 +70,9 @@ const DEFAULT_LOCATION: LocationData = {
 
 export default function HomeScreen() {
   const router = useRouter();
-  const { theme, arabicFont } = useTheme();
+  const { theme } = useTheme();
   const { width } = useWindowDimensions();
   const themeColors = colors[theme];
-  const arabicFontBold = getArabicFontFamily(arabicFont, 'bold');
   const [location, setLocation] = useState<LocationData>(DEFAULT_LOCATION);
   const [prayerModalOpen, setPrayerModalOpen] = useState(false);
 
@@ -178,9 +91,9 @@ export default function HomeScreen() {
   }, []);
 
   const isCompactWidth = width < 390;
-  const horizontalPad = isCompactWidth ? spacing.sm + 4 : spacing.md + 2;
+  const horizontalPad = isCompactWidth ? spacing.md : spacing.md + 4;
   const menuRows = MENU_ITEMS.reduce<MenuItem[][]>((rows, item, index) => {
-    if (index % 3 === 0) rows.push([]);
+    if (index % 2 === 0) rows.push([]);
     rows[rows.length - 1].push(item);
     return rows;
   }, []);
@@ -229,32 +142,15 @@ export default function HomeScreen() {
           </View>
 
           <View style={styles.sectionBlock}>
-            <View style={styles.sectionHeaderRow}>
-              <Text style={[styles.sectionLabel, { color: themeColors.textSecondary }]}>
-                Amalan & Wirid Santri
-              </Text>
-              <Text
-                style={[
-                  styles.sectionArabicPill,
-                  {
-                    color: themeColors.primary,
-                    fontFamily: arabicFontBold,
-                    backgroundColor: theme === 'dark' ? '#062E22' : '#ECFDF5',
-                  },
-                ]}
-              >
-                الأَوْرَادُ وَالأَدْعِيَةُ
-              </Text>
-            </View>
+            <Text style={[styles.sectionLabel, { color: themeColors.textSecondary }]}>
+              Amalan & Wirid
+            </Text>
 
             <View style={styles.menuGrid}>
               {menuRows.map((row, rowIndex) => (
                 <View key={rowIndex} style={styles.gridRow}>
                   {row.map((item) => {
-                    const Icon = item.IconComponent;
-                    const iconBg = theme === 'dark' ? item.bgDark : item.bgLight;
-                    const iconBorder = theme === 'dark' ? item.borderDark : item.borderLight;
-
+                    const Icon = item.Icon;
                     return (
                       <TouchableOpacity
                         key={item.id}
@@ -264,63 +160,45 @@ export default function HomeScreen() {
                             backgroundColor: themeColors.card,
                             borderColor: themeColors.border,
                             shadowColor: themeColors.shadow,
-                            minHeight: isCompactWidth ? 96 : 104,
                           },
                         ]}
                         onPress={() => handleMenuPress(item)}
                         activeOpacity={0.75}
                         accessibilityRole="button"
                         accessibilityLabel={
-                          item.externalUrl
-                            ? `${item.titleLatin} - Buka ${item.externalUrl}`
-                            : `${item.titleLatin} - ${item.titleArabic}`
+                          item.externalUrl ? `${item.title} - buka situs luar` : item.title
                         }
                       >
                         <View
-                          style={[
-                            styles.iconCircleBadge,
-                            {
-                              backgroundColor: iconBg,
-                              borderColor: iconBorder,
-                            },
-                          ]}
+                          style={[styles.iconBadge, { backgroundColor: themeColors.calloutBg }]}
                         >
-                          <Icon size={item.id === 6 ? 31 : 25} />
+                          {item.image ? (
+                            <Image
+                              source={item.image}
+                              style={styles.menuImage}
+                              resizeMode="cover"
+                              accessibilityLabel=""
+                            />
+                          ) : Icon ? (
+                            <Icon size={38} />
+                          ) : null}
                         </View>
                         <Text
-                          style={[
-                            styles.cardTitleArabic,
-                            {
-                              color: themeColors.text,
-                              fontFamily: arabicFontBold,
-                              fontSize: isCompactWidth ? 12.5 : 13.5,
-                              lineHeight: isCompactWidth ? 18 : 20,
-                            },
-                          ]}
+                          style={[styles.cardTitle, { color: themeColors.text }]}
                           numberOfLines={2}
                         >
-                          {item.titleArabic}
+                          {item.title}
                         </Text>
-                        <Text
-                          style={[
-                            styles.cardTitleLatin,
-                            {
-                              color: themeColors.textSecondary,
-                              fontSize: isCompactWidth ? 10 : 10.5,
-                            },
-                          ]}
-                          numberOfLines={2}
-                        >
-                          {item.titleLatin}
-                        </Text>
+                        {item.externalUrl ? (
+                          <View style={styles.externalMark}>
+                            <ArrowUpRight color={themeColors.textSecondary} size={16} />
+                          </View>
+                        ) : null}
                       </TouchableOpacity>
                     );
                   })}
-                  {Array.from({ length: 3 - row.length }).map((_, spacerIndex) => (
-                    <View
-                      key={`grid-spacer-${rowIndex}-${spacerIndex}`}
-                      style={styles.gridSpacer}
-                    />
+                  {Array.from({ length: 2 - row.length }).map((_, spacerIndex) => (
+                    <View key={`spacer-${rowIndex}-${spacerIndex}`} style={styles.gridSpacer} />
                   ))}
                 </View>
               ))}
@@ -339,11 +217,7 @@ export default function HomeScreen() {
               accessibilityLabel="Buka Silsilah Sanad Aurod KH. Ahmad Musyaffa"
               style={[
                 styles.editorialCard,
-                {
-                  backgroundColor: themeColors.card,
-                  borderColor: themeColors.border,
-                  shadowColor: themeColors.shadow,
-                },
+                { backgroundColor: themeColors.card, borderColor: themeColors.border },
               ]}
             >
               <Image source={SANAD_IMAGE} style={styles.editorialThumb} />
@@ -368,11 +242,7 @@ export default function HomeScreen() {
               accessibilityLabel="Buka panduan Rutinan Hailalah Jum'at Ba'da Ashar"
               style={[
                 styles.editorialCard,
-                {
-                  backgroundColor: themeColors.card,
-                  borderColor: themeColors.border,
-                  shadowColor: themeColors.shadow,
-                },
+                { backgroundColor: themeColors.card, borderColor: themeColors.border },
               ]}
             >
               <Image source={MAJELIS_IMAGE} style={styles.editorialThumb} />
@@ -424,7 +294,7 @@ export default function HomeScreen() {
         </View>
       </ScrollView>
 
-      <BottomNav />
+      <BottomNav active="home" />
 
       <PrayerDetailModal
         visible={prayerModalOpen}
@@ -464,76 +334,62 @@ const styles = StyleSheet.create({
   },
   prayerStripOverlap: {
     marginTop: -spacing.xs,
-    marginBottom: spacing.sm + 2,
+    marginBottom: spacing.lg,
   },
   sectionBlock: {
-    marginBottom: spacing.md,
-    gap: spacing.xs + 2,
-  },
-  sectionHeaderRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 1,
+    marginBottom: spacing.lg,
+    gap: spacing.sm + 2,
   },
   sectionLabel: {
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: '700',
-    letterSpacing: 0.4,
-  },
-  sectionArabicPill: {
-    fontSize: 12.5,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 2,
-    borderRadius: borderRadius.full,
-    overflow: 'hidden',
+    letterSpacing: 0.3,
   },
   menuGrid: {
-    gap: spacing.sm,
+    gap: spacing.sm + 2,
   },
   gridRow: {
     flexDirection: 'row',
-    gap: spacing.sm,
+    gap: spacing.sm + 2,
   },
   gridSpacer: {
     flex: 1,
   },
   gridCard: {
     flex: 1,
-    paddingVertical: spacing.xs + 3,
-    paddingHorizontal: spacing.xs,
+    minHeight: 96,
+    padding: spacing.md - 2,
     borderRadius: borderRadius.lg,
     borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    elevation: 2,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 6,
-  },
-  iconCircleBadge: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    borderWidth: 1.5,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: 5,
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
     elevation: 1,
     shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.06,
-    shadowRadius: 3,
+    shadowOpacity: 0.05,
+    shadowRadius: 4,
   },
-  cardTitleArabic: {
-    textAlign: 'center',
+  iconBadge: {
+    width: 48,
+    height: 48,
+    borderRadius: borderRadius.md,
+    justifyContent: 'center',
+    alignItems: 'center',
+    overflow: 'hidden',
+  },
+  menuImage: {
+    width: '100%',
+    height: '100%',
+  },
+  cardTitle: {
+    fontSize: 14,
+    fontWeight: '700',
+    marginTop: spacing.sm,
     userSelect: 'none',
   },
-  cardTitleLatin: {
-    fontWeight: '600',
-    lineHeight: 13,
-    textAlign: 'center',
-    userSelect: 'none',
-    marginTop: 2,
+  externalMark: {
+    position: 'absolute',
+    top: spacing.sm + 2,
+    right: spacing.sm + 2,
   },
   editorialCard: {
     flexDirection: 'row',
@@ -543,10 +399,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     gap: spacing.sm + 4,
     minHeight: 84,
-    elevation: 1,
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.04,
-    shadowRadius: 4,
   },
   editorialThumb: {
     width: 64,
@@ -576,6 +428,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     gap: spacing.sm + 2,
     minHeight: 62,
+    marginBottom: spacing.md,
   },
   installIconWrap: {
     width: 38,

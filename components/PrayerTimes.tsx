@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
-import { ChevronRight, Clock } from 'lucide-react-native';
+import { ChevronRight } from 'lucide-react-native';
 import { useTheme } from '@/contexts/ThemeContext';
 import { colors, spacing, borderRadius } from '@/constants/theme';
 import {
@@ -93,10 +93,7 @@ export function PrayerTimes({ onOpenDetail }: PrayerTimesProps) {
             key={prayer.name}
             style={[
               styles.prayerCell,
-              prayer.isNext && {
-                backgroundColor: themeColors.calloutBg,
-                borderColor: themeColors.calloutBorder,
-              },
+              prayer.isNext && { backgroundColor: themeColors.primary },
             ]}
           >
             <Text
@@ -104,7 +101,7 @@ export function PrayerTimes({ onOpenDetail }: PrayerTimesProps) {
               maxFontSizeMultiplier={1.2}
               style={[
                 styles.prayerName,
-                { color: prayer.isNext ? themeColors.primary : themeColors.textSecondary },
+                { color: prayer.isNext ? themeColors.onPrimary : themeColors.textSecondary },
               ]}
             >
               {prayer.name}
@@ -114,7 +111,7 @@ export function PrayerTimes({ onOpenDetail }: PrayerTimesProps) {
               maxFontSizeMultiplier={1.2}
               style={[
                 styles.prayerTime,
-                { color: prayer.isNext ? themeColors.primary : themeColors.text },
+                { color: prayer.isNext ? themeColors.onPrimary : themeColors.text },
               ]}
             >
               {prayer.time}
@@ -129,14 +126,11 @@ export function PrayerTimes({ onOpenDetail }: PrayerTimesProps) {
           activeOpacity={0.75}
           style={[styles.detailAction, { borderTopColor: themeColors.border }]}
           accessibilityRole="button"
-          accessibilityLabel="Lihat detail 8 waktu salat lengkap termasuk Imsak dan Dhuha"
+          accessibilityLabel="Lihat jadwal salat lengkap termasuk Imsak, Terbit, dan Dhuha"
         >
-          <View style={styles.detailLeft}>
-            <Clock color={themeColors.primary} size={14} />
-            <Text style={[styles.detailText, { color: themeColors.primary }]}>
-              Jadwal lengkap (Imsak, Terbit, Dhuha)
-            </Text>
-          </View>
+          <Text style={[styles.detailText, { color: themeColors.primary }]}>
+            Lihat jadwal lengkap
+          </Text>
           <ChevronRight color={themeColors.primary} size={16} />
         </TouchableOpacity>
       )}
@@ -159,44 +153,38 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    padding: spacing.xs,
-    gap: 2,
+    padding: spacing.xs + 2,
+    gap: 4,
   },
   prayerCell: {
     flex: 1,
     alignItems: 'center',
-    paddingVertical: spacing.xs,
+    paddingVertical: spacing.sm,
     paddingHorizontal: 2,
-    borderRadius: borderRadius.sm,
-    borderWidth: 1,
-    borderColor: 'transparent',
+    borderRadius: borderRadius.md,
   },
   prayerName: {
     fontSize: 11,
     fontWeight: '600',
-    marginBottom: 1,
+    marginBottom: 2,
   },
   prayerTime: {
-    fontSize: 12.5,
+    fontSize: 13,
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
   },
   detailAction: {
-    minHeight: 34,
+    minHeight: 40,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    justifyContent: 'center',
+    gap: 2,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.xs,
     borderTopWidth: 1,
   },
-  detailLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
   detailText: {
-    fontSize: 12,
+    fontSize: 12.5,
     fontWeight: '600',
   },
 });
