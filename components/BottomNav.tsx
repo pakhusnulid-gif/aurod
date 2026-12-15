@@ -9,11 +9,11 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { House } from 'lucide-react-native';
 import { useTheme } from '@/contexts/ThemeContext';
 import { colors, spacing, borderRadius } from '@/constants/theme';
 
-// Ikon webp baru (256px). Beranda belum ada webp-nya — tetap lucide House.
+// Ikon webp baru (256px) untuk semua tab.
+const HOME_ICON = require('@/assets/icon/home.webp');
 const QURAN_ICON = require('@/assets/icon/al-quran.webp');
 const YASIN_ICON = require('@/assets/icon/yasin.webp');
 const AUROD_ICON = require('@/assets/icon/aurod.webp');
@@ -25,16 +25,16 @@ interface NavItem {
   label: string;
   a11yLabel: string;
   route: '/' | '/quran' | '/yasin' | '/aurod';
-  /** Ikon lucide (hanya Beranda). */
-  Icon?: React.ComponentType<{ size?: number; color?: string; strokeWidth?: number }>;
   /** Ikon webp berwarna — bila ada, didahulukan atas `Icon`. */
   image?: ImageSourcePropType;
+  /** Ikon lucide cadangan bila tidak ada `image`. */
+  Icon?: React.ComponentType<{ size?: number; color?: string; strokeWidth?: number }>;
 }
 
 // Label pendek agar muat di layar 320px. Tab webp tidak bisa di-tint seperti
 // lucide, jadi keadaan tidak aktif dibedakan dengan opacity.
 const NAV_ITEMS: NavItem[] = [
-  { key: 'home', label: 'Beranda', a11yLabel: 'Beranda', route: '/', Icon: House },
+  { key: 'home', label: 'Beranda', a11yLabel: 'Beranda', route: '/', image: HOME_ICON },
   { key: 'quran', label: "Al-Qur'an", a11yLabel: "Al-Qur'an", route: '/quran', image: QURAN_ICON },
   { key: 'yasin', label: 'Yasin', a11yLabel: 'Yasin Fadhilah', route: '/yasin', image: YASIN_ICON },
   { key: 'aurod', label: 'Aurod', a11yLabel: 'Aurod An-Nidhomiyyah', route: '/aurod', image: AUROD_ICON },
