@@ -291,7 +291,7 @@ export function MushafPageView({
         // Justifikasi ala mushaf cetak: rentangkan huruf (kashida/tatweel ـ)
         // di dalam kata — terutama kaf — untuk mengisi sisa lebar baris,
         // bukan hanya merenggangkan antar-kata. Sisa kecil tetap ditangani
-        // space-between. Faktor keamanan 0,85 + batas 60% lebar agar tidak
+        // space-between. Faktor keamanan 0,7 + batas 35% lebar (maks +4 per titik) agar tidak
         // pernah overflow (lebar alami kini dari pengukuran nyata).
         let stretchedTexts = words.map((w) => w.t);
         if (!isCenteredPage && !isShortTrailing && maxUnits > 0) {
@@ -303,11 +303,13 @@ export function MushafPageView({
               ? measuredSum * (effectiveFontSize / fitInfo.baseFont)
               : lineUnits * 0.45 * effectiveFontSize;
           const slackPx = Math.max(0, availableWidth - naturalWidth);
-          const tatweelWidthPx = effectiveFontSize * 0.5;
-          let budget = Math.floor((slackPx * 0.85) / tatweelWidthPx);
+          // Lebar efektif satu tatweel dalam font mushaf mendekati 1em —
+          // asumsi lama 0,5em membuat perpanjangan 2x lipat terlalu banyak.
+          const tatweelWidthPx = effectiveFontSize * 0.85;
+          let budget = Math.floor((slackPx * 0.7) / tatweelWidthPx);
           budget = Math.min(
             budget,
-            Math.floor((availableWidth * 0.6) / tatweelWidthPx)
+            Math.floor((availableWidth * 0.35) / tatweelWidthPx)
           );
           if (budget > 0) {
             const points: KashidaPoint[] = [];
@@ -328,7 +330,7 @@ export function MushafPageView({
                 );
               };
               const distribute = (pts: KashidaPoint[]) => {
-                for (let pass = 0; pass < 10 && budget > 0; pass += 1) {
+                for (let pass = 0; pass < 4 && budget > 0; pass += 1) {
                   for (const p of pts) {
                     if (budget <= 0) break;
                     addCount(p);

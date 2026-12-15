@@ -4,7 +4,7 @@
 
 ## 1. Filosofi Visual
 Sistem desain **Aurod An-Nidhomiyyah** menggabungkan kesederhanaan bacaan kitab yang tenang (*calm reading utility*) dengan kehangatan identitas pesantren Nahdliyin (terinspirasi struktur visual aplikasi **NU Online**):
-- **Khidmat & Mudah Dibaca:** Teks Arab default memakai font **Utsmani Madinah** (dapat diganti pengguna, Bagian 3) dengan ruang vertikal lega (umumnya `1.75x–1.95x` tergantung permukaan; mode mushaf `1.9x`) agar harakat tidak bertabrakan.
+- **Khidmat & Mudah Dibaca:** Teks Arab default memakai font **Utsmani Madinah** (dapat diganti pengguna, Bagian 3) dengan ruang vertikal lega (umumnya `1.75x–1.95x` tergantung permukaan; mode mushaf `2.1x`) agar harakat tidak bertabrakan.
 - **Bernuansa Arsitektur Islami:** Menggunakan lengkung kubah/arch lembut pada Hero beranda dan pola garis tepi halus sebagai aksen, bukan dekorasi berlebihan yang mengganggu konsentrasi dzikir.
 - **Mobile-First Sejati:** Semua metrik jarak, ukuran tombol, dan tipografi dikalibrasi untuk penggunaan satu tangan di layar `360px - 430px`.
 
@@ -60,7 +60,7 @@ Sistem desain **Aurod An-Nidhomiyyah** menggabungkan kesederhanaan bacaan kitab 
 
 ### Aturan Skala & Line Height
 - **Ukuran Huruf Bacaan (User-Controlled):** `18px - 40px` (default `24px`, disimpan di `AsyncStorage`). **Pengecualian mode mushaf per-halaman:** ukuran huruf **otomatis pas layar** dan slider resize dimatikan di Pengaturan Bacaan (Bagian 6).
-- **Teks Arab Utama:** `fontSize = base + 4` (Yasin/Aurod) atau `base` (Tawassul/Tahlil); `lineHeight` bervariasi per permukaan (`±1.75x–1.95x`): mushaf per-halaman `1.9x` (Bagian 6), teks mengalir cadangan `1.95x`, permukaan lain `±1.75x–1.85x`. Wajib `writingDirection: 'rtl'` dan `textAlign: 'right'` (atau `justify` khusus teks mengalir).
+- **Teks Arab Utama:** `fontSize = base + 4` (Yasin/Aurod) atau `base` (Tawassul/Tahlil); `lineHeight` bervariasi per permukaan (`±1.75x–1.95x`): mushaf per-halaman `2.1x` (Bagian 6), teks mengalir cadangan `1.95x`, permukaan lain `±1.75x–1.85x`. Wajib `writingDirection: 'rtl'` dan `textAlign: 'right'` (atau `justify` khusus teks mengalir).
 - **Teks Latin / Catatan:** `fontSize = Math.max(15, base - 2)`, `lineHeight = Math.round(size * 1.55)`, `writingDirection: 'ltr'`.
 - **Teks Terjemahan / Arti:** `fontSize = Math.max(14, base - 4)`, `lineHeight = Math.round(size * 1.55)`, `writingDirection: 'ltr'`.
 - **Angka Dinamis (Jam, Countdown, Jadwal Salat, Nomor Ayat, Tasbih):** Wajib memakai `fontVariant: ['tabular-nums']` agar angka tidak bergeser lebarnya saat detik/menit berubah.
@@ -103,8 +103,8 @@ Tampilan baca Al-Qur'an per halaman meniru mushaf cetak 15 baris dan perilaku NU
 
 ### 6.2 Huruf Otomatis Pas Layar (Bukan Setting Pengguna)
 - Slider ukuran huruf **dimatikan** saat mode Per Halaman aktif (label menjadi "Otomatis") di Pengaturan Bacaan.
-- Ukuran huruf efektif = `min(fitLebarTerukur, fitTinggi)`: lebar kata diukur nyata sekali per halaman/Juz lalu baris terpadat **diskalakan tepat selebar layar** (lantai `12px`), dibatasi fit-tinggi agar 15 baris muat satu layar tanpa scroll. Rasio `lineHeight = 1.9x`.
-- **Kashida dari data:** posisi tatweel (ـ) tertanam di data dari teks uthmani Quran.com (posisi cetak Madinah, dipindahkan ke teks Kemenag saat build). Renderer hanya **memperpanjang tatweel yang sudah ada** di titik-titik itu proporsional terhadap sisa ruang baris (batas aman `85%` sisa, maks `60%` lebar baris) — tidak menebak titik baru.
+- Ukuran huruf efektif = `min(fitLebarTerukur, fitTinggi)`: lebar kata diukur nyata sekali per halaman/Juz lalu baris terpadat **diskalakan tepat selebar layar** (lantai `12px`), dibatasi fit-tinggi agar 15 baris muat satu layar tanpa scroll. Rasio `lineHeight = 2.1x`.
+- **Kashida dari data:** posisi tatweel (ـ) tertanam di data dari teks uthmani Quran.com (posisi cetak Madinah, dipindahkan ke teks Kemenag saat build). Renderer hanya **memperpanjang tatweel yang sudah ada** di titik-titik itu proporsional terhadap sisa ruang baris (batas aman `70%` sisa, maks `35%` lebar baris, maks +4 tatweel per titik) — tidak menebak titik baru.
 - **Justifikasi:** semua baris rata kanan-kiri penuh (kashida + space-between secukupnya). **Hanya baris terakhir halaman** yang boleh pendek alami rata kanan. Baris pendek di tengah halaman tetap dijustifikasi penuh.
 - **Nomor ayat:** satu medali rosette `AyahMarker` utuh (ornamen emas tunggal, ukuran `1.15x` huruf) — bukan glyph `﴿ ﴾`. Band nama surah tetap berupa pill terpusat.
 

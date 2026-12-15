@@ -53,6 +53,11 @@ import {
 const BISMILLAH = 'بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيْمِ';
 const TOTAL_PAGES = 604;
 
+// Preferensi mode bersih disimpan di variabel modul: layar halaman ini
+// ter-remount setiap pindah halaman (router.replace), jadi state lokal
+// akan selalu kembali normal. Variabel modul bertahan selama sesi aplikasi.
+let lastChromeVisible = true;
+
 interface PageSegment {
   surahId: number;
   ayahs: QuranAyah[];
@@ -121,7 +126,17 @@ export default function QuranPageScreen() {
   // TEKAN LAMA kata ayat = menu ayat. Dua gesture berbeda, tanpa jeda balapan:
   // long-press pada kata menyalakan flag ini SEBELUM jari diangkat, sehingga
   // touch-end tidak ikut men-toggle. Ukuran teks TIDAK berubah.
-  const [chromeVisible, setChromeVisible] = useState(true);
+  const [chromeVisible, setChromeVisibleState] = useState(lastChromeVisible);
+  const setChromeVisible = useCallback(
+    (updater: boolean | ((prev: boolean) => boolean)) => {
+      setChromeVisibleState((prev) => {
+        const next = typeof updater === 'function' ? updater(prev) : updater;
+        lastChromeVisible = next;
+        return next;
+      });
+    },
+    []
+  );
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
   const wordActionRef = useRef(false);
   const wordLongPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -149,9 +164,9 @@ export default function QuranPageScreen() {
       : spacing.md;
   const pageFontSize = fontSize + 1;
   const pageLineHeight = Math.round(pageFontSize * 1.95);
-  // Baris mushaf lebih lapang (~1.9×) seperti NU Online; MushafPageView
+  // Baris mushaf lebih lapang (~2.1×) seperti NU Online; MushafPageView
   // tetap membatasinya lewat fit-tinggi agar satu halaman muat satu layar.
-  const mushafLineHeight = Math.round(pageFontSize * 1.9);
+  const mushafLineHeight = Math.round(pageFontSize * 2.1);
   const markerSize = Math.round(pageFontSize * 0.95);
   const metaFontSize = Math.max(10, Math.round(fontSize * 0.42));
 
