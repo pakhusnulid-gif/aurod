@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, StyleSheet, useWindowDimensions } from 'react-native';
 import type { MushafLine, MushafWord } from '@/constants/quran';
 import { getSurahArabicName } from '@/utils/quranHelpers';
@@ -234,6 +234,31 @@ export function MushafPageView({
     setFitInfo({ baseFont: baseFontSize, lineSums });
   };
 
+  // Long-press manual via timer onPressIn: onLongPress bawaan tidak andal di
+  // WebView/browser (kadang tidak terpicu sama sekali). Tahan 450ms = menu ayat;
+  // lepas lebih cepat dibatalkan (ketuk biasa akan ditangani toggle layar bersih).
+  const wordLongPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const clearWordLongPress = useCallback(() => {
+    if (wordLongPressTimerRef.current) {
+      clearTimeout(wordLongPressTimerRef.current);
+      wordLongPressTimerRef.current = null;
+    }
+  }, []);
+  const startWordLongPress = useCallback(
+    (surah: number, ayah: number) => {
+      clearWordLongPress();
+      wordLongPressTimerRef.current = setTimeout(() => {
+        wordLongPressTimerRef.current = null;
+        onSelectAyah(surah, ayah);
+      }, 450);
+    },
+    [clearWordLongPress, onSelectAyah]
+  );
+  useEffect(() => {
+    clearWordLongPress();
+    return clearWordLongPress;
+  }, [lines, clearWordLongPress]);
+
   return (
     <View
       style={styles.root}
@@ -370,6 +395,8 @@ export function MushafPageView({
               {words.map((word, wordIndex) => (
                 <Text
                   key={`w-${index}-${wordIndex}`}
+                  onPressIn={() => startWordLongPress(word.s, word.a)}
+                  onPressOut={clearWordLongPress}
                   onLongPress={() => onSelectAyah(word.s, word.a)}
                   onLayout={(e) =>
                     handleWordLayout(

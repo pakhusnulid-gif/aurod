@@ -14,7 +14,10 @@ const ROOT = process.cwd();
 const DATA_DIR = path.join(ROOT, 'assets/data/quran');
 const OUT_FILE = path.join(ROOT, 'constants/quran/mushafLines.ts');
 
-const DEFAULT_PAGES = [1, 2, 3, 4, 50, 100, 262, 565, 604];
+const DEFAULT_PAGES = [
+  ...Array.from({ length: 49 }, (_, i) => i + 1), // Al-Fatihah + Al-Baqarah penuh (hal. 1-49)
+  50, 100, 262, 565, 604, // halaman pratinjau lain yang sudah ada
+];
 const pages = process.argv.slice(2).map(Number).filter(Number.isFinite);
 const targetPages = pages.length > 0 ? pages : DEFAULT_PAGES;
 

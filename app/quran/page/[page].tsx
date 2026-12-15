@@ -124,6 +124,7 @@ export default function QuranPageScreen() {
   const [chromeVisible, setChromeVisible] = useState(true);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
   const wordActionRef = useRef(false);
+  const wordLongPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Pager geser: dragX mengikuti jari, halaman tetangga tampil bersebelahan.
   const [dragX] = useState(() => new Animated.Value(0));
@@ -199,6 +200,25 @@ export default function QuranPageScreen() {
       if (found) setActiveAyah(found);
     },
     [ayahByKey]
+  );
+
+  // Long-press manual (timer onPressIn) untuk mode cadangan: onLongPress
+  // bawaan tidak andal di WebView/browser.
+  const clearWordLongPress = useCallback(() => {
+    if (wordLongPressTimerRef.current) {
+      clearTimeout(wordLongPressTimerRef.current);
+      wordLongPressTimerRef.current = null;
+    }
+  }, []);
+  const startWordLongPress = useCallback(
+    (ayah: QuranAyah) => {
+      clearWordLongPress();
+      wordLongPressTimerRef.current = setTimeout(() => {
+        wordLongPressTimerRef.current = null;
+        handleSelectAyah(ayah);
+      }, 450);
+    },
+    [clearWordLongPress, handleSelectAyah]
   );
 
   const isBookmarkedByKey = useCallback(
@@ -379,7 +399,11 @@ export default function QuranPageScreen() {
           <View
             style={[
               styles.content,
-              { paddingHorizontal: horizontalPad },
+              {
+                flex: 1,
+                paddingHorizontal: horizontalPad,
+                justifyContent: chromeVisible ? 'flex-start' : 'center',
+              },
             ]}
           >
             <View style={styles.pagerPaneFrame}>
@@ -410,7 +434,16 @@ export default function QuranPageScreen() {
       <ScrollView
         ref={scrollRef}
         style={styles.scroll}
-        contentContainerStyle={[styles.content, { paddingHorizontal: horizontalPad }]}
+        contentContainerStyle={[
+          styles.content,
+          {
+            paddingHorizontal: horizontalPad,
+            // Mode bersih: blok teks di tengah vertikal (seperti NU Online),
+            // bukan menempel atas. Halaman panjang tidak terpengaruh.
+            flexGrow: 1,
+            justifyContent: chromeVisible ? 'flex-start' : 'center',
+          },
+        ]}
         showsVerticalScrollIndicator={false}
         onTouchStart={(e) => {
           wordActionRef.current = false;
@@ -568,6 +601,8 @@ export default function QuranPageScreen() {
                         <Text
                           key={`${ayah.s}-${ayah.a}`}
                           selectable={false}
+                          onPressIn={() => startWordLongPress(ayah)}
+                          onPressOut={clearWordLongPress}
                           onLongPress={() => handleSelectAyah(ayah)}
                           style={[
                             marked && {
