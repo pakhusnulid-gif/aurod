@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { View, Text, StyleSheet, useWindowDimensions } from 'react-native';
 import type { MushafLine, MushafWord } from '@/constants/quran';
 import { getSurahArabicName } from '@/utils/quranHelpers';
-import { toArabicDigits } from '@/utils/arabicNumerals';
+import { AyahMarker } from '@/components/AyahMarker';
 
 const BISMILLAH = 'بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيْمِ';
 const DIACRITICS_RE = /[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g;
@@ -13,7 +13,8 @@ function estimateLineUnits(words: MushafWord[]): number {
   for (const w of words) {
     const base = w.t.replace(DIACRITICS_RE, '');
     units += base.length;
-    if (w.e === 1) units += 2.6;
+    // Medali nomor ayat (AyahMarker) satu ornamen utuh, lebih lebar dari glyph lama.
+    if (w.e === 1) units += 3.2;
   }
   return units;
 }
@@ -25,7 +26,7 @@ interface MushafPageViewProps {
   lines: MushafLine[];
   /** Nomor ayat yang ditandai pembaca. */
   isBookmarked: (surah: number, ayah: number) => boolean;
-  /** Ketuk kata → buka aksi ayat. */
+  /** Tekan lama kata → buka aksi ayat. Ketuk biasa khusus toggle layar bersih. */
   onSelectAyah: (surah: number, ayah: number) => void;
   fontSize: number;
   lineHeight: number;
@@ -118,6 +119,8 @@ export function MushafPageView({
   }, [availableWidth, availableHeight, fontSize, maxUnits, rowStats, lineHeightRatio]);
 
   const effectiveLineHeight = Math.round(effectiveFontSize * lineHeightRatio);
+  // Satu medali rosette untuk nomor ayat — lebih besar dari glyph ﴿ ﴾ lama.
+  const markerSize = Math.round(effectiveFontSize * 1.15);
   const wordGap = Math.max(4, Math.round(effectiveFontSize * 0.32));
   const isCenteredPage = pageNumber === 1 || pageNumber === 2;
 
@@ -196,7 +199,7 @@ export function MushafPageView({
               {words.map((word, wordIndex) => (
                 <Text
                   key={`w-${index}-${wordIndex}`}
-                  onPress={() => onSelectAyah(word.s, word.a)}
+                  onLongPress={() => onSelectAyah(word.s, word.a)}
                   numberOfLines={1}
                   style={[
                     styles.word,
@@ -209,9 +212,18 @@ export function MushafPageView({
                     isBookmarked(word.s, word.a) && { backgroundColor: highlightColor },
                   ]}
                 >
-                  {word.e === 1
-                    ? `${word.t} ﴿${toArabicDigits(word.a)}﴾`
-                    : word.t}
+                  {word.t}
+                  {word.e === 1 ? (
+                    <>
+                      {'  '}
+                      <AyahMarker
+                        number={word.a}
+                        size={markerSize}
+                        color={accentColor}
+                        textColor={textColor}
+                      />
+                    </>
+                  ) : null}
                 </Text>
               ))}
             </View>

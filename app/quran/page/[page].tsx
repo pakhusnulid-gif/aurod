@@ -117,26 +117,13 @@ export default function QuranPageScreen() {
   const [activeAyah, setActiveAyah] = useState<QuranAyah | null>(null);
   const scrollRef = useRef<ScrollView>(null);
 
-  // Mode layar bersih: satu ketuk di area baca menyembunyikan Navbar+toolbar,
-  // ketuk lagi menampilkannya (seperti NU Online). Ukuran teks TIDAK berubah.
+  // Mode layar bersih: KETUK di area baca = sembunyikan/tampilkan Navbar+toolbar.
+  // TEKAN LAMA kata ayat = menu ayat. Dua gesture berbeda, tanpa jeda balapan:
+  // long-press pada kata menyalakan flag ini SEBELUM jari diangkat, sehingga
+  // touch-end tidak ikut men-toggle. Ukuran teks TIDAK berubah.
   const [chromeVisible, setChromeVisible] = useState(true);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
-  const tapTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const cancelScheduledChromeToggle = useCallback(() => {
-    if (tapTimerRef.current) {
-      clearTimeout(tapTimerRef.current);
-      tapTimerRef.current = null;
-    }
-  }, []);
-  const scheduleChromeToggle = useCallback(() => {
-    cancelScheduledChromeToggle();
-    // Tunda sebentar: bila ketukan ternyata pada kata ayat, onPress kata akan
-    // membatalkan ini dan membuka sheet ayat (bukan toggle menu).
-    tapTimerRef.current = setTimeout(() => {
-      tapTimerRef.current = null;
-      setChromeVisible((v) => !v);
-    }, 300);
-  }, [cancelScheduledChromeToggle]);
+  const wordActionRef = useRef(false);
 
   // Pager geser: dragX mengikuti jari, halaman tetangga tampil bersebelahan.
   const [dragX] = useState(() => new Animated.Value(0));
@@ -198,21 +185,20 @@ export default function QuranPageScreen() {
     [bookmark]
   );
 
-  const handleSelectAyah = useCallback(
-    (ayah: QuranAyah) => {
-      cancelScheduledChromeToggle();
-      setActiveAyah(ayah);
-    },
-    [cancelScheduledChromeToggle]
-  );
+  // Dipanggil dari TEKAN LAMA kata (bukan ketuk): tandai agar lepasnya jari
+  // tidak ikut men-toggle layar bersih.
+  const handleSelectAyah = useCallback((ayah: QuranAyah) => {
+    wordActionRef.current = true;
+    setActiveAyah(ayah);
+  }, []);
 
   const handleSelectAyahByKey = useCallback(
     (surah: number, ayah: number) => {
-      cancelScheduledChromeToggle();
+      wordActionRef.current = true;
       const found = ayahByKey.get(`${surah}-${ayah}`);
       if (found) setActiveAyah(found);
     },
-    [ayahByKey, cancelScheduledChromeToggle]
+    [ayahByKey]
   );
 
   const isBookmarkedByKey = useCallback(
@@ -312,13 +298,14 @@ export default function QuranPageScreen() {
     [pageNumber, dragX, setDragSign, animateToPage, springBack]
   );
 
-  // Halaman baru termuat: reset posisi pager & tampilkan lagi menu.
+  // Halaman baru termuat: reset posisi pager saja. Mode layar bersih
+  // DIPERTAHANKAN antar-halaman sampai pengguna mengetuk lagi.
   useEffect(() => {
     dragX.setValue(0);
     dragDirectionRef.current = 0;
     setDragDirection(0);
     navigatingRef.current = false;
-    setChromeVisible(true);
+    wordActionRef.current = false;
   }, [pageNumber, dragX]);
 
   if (!pageMeta) {
@@ -426,6 +413,7 @@ export default function QuranPageScreen() {
         contentContainerStyle={[styles.content, { paddingHorizontal: horizontalPad }]}
         showsVerticalScrollIndicator={false}
         onTouchStart={(e) => {
+          wordActionRef.current = false;
           const t = e.nativeEvent.touches?.[0];
           touchStartRef.current = t ? { x: t.pageX, y: t.pageY } : null;
         }}
@@ -438,9 +426,14 @@ export default function QuranPageScreen() {
             Math.abs(t.pageX - start.x),
             Math.abs(t.pageY - start.y)
           );
-          // Ketukan (nyaris tanpa bergerak) di area baca = toggle mode bersih.
-          // Ketukan pada kata ayat dibatalkan oleh onPress kata (lihat handler).
-          if (moved < 14) scheduleChromeToggle();
+          if (moved >= 14) return;
+          // Tekan lama kata ayat barusan terjadi (flag menyala sebelum jari
+          // diangkat) → sheet ayat yang tampil, JANGAN toggle layar bersih.
+          if (wordActionRef.current) {
+            wordActionRef.current = false;
+            return;
+          }
+          setChromeVisible((v) => !v);
         }}
       >
         {/* Lembar mushaf: satu blok teks mengalir, dibingkai seperti halaman cetak.
@@ -573,7 +566,7 @@ export default function QuranPageScreen() {
                       return (
                         <Text
                           key={`${ayah.s}-${ayah.a}`}
-                          onPress={() => handleSelectAyah(ayah)}
+                          onLongPress={() => handleSelectAyah(ayah)}
                           style={[
                             marked && {
                               backgroundColor:
