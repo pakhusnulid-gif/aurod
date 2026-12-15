@@ -1,5 +1,7 @@
 # Implementation Plan & Responsive Audit - Aurod An-Nidhomiyyah
 
+> **Dokumen historis.** Ditulis sebelum fitur Al-Qur'an dan multi-font. `FontSizeSlider` sudah lama digantikan `ReadingSettingsModal`, dan banyak angka layout di dokumen ini sudah tidak berlaku — gunakan `AGY.md` sebagai acuan kondisi kode saat ini.
+
 ## 1. Status Saat Ini (Baseline)
 Perbaikan fondasi dan anti-slop telah diselesaikan dan di-push pada commit `b0440d5`:
 - Perbaikan bug kalkulasi jadwal salat (`utils/prayerTimes.ts`) sehingga menghitung waktu astronomis nyata sesuai koordinat dan tanggal (tidak lagi jatuh ke data fallback statis).

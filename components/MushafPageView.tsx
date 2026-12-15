@@ -49,6 +49,7 @@ export function MushafPageView({
   isBookmarked,
   onSelectAyah,
   fontSize,
+  lineHeight,
   fontFamily,
   fontFamilyBold,
   textColor,
@@ -79,7 +80,9 @@ export function MushafPageView({
     return Math.max(12, Math.min(fontSize, maxFit));
   }, [availableWidth, fontSize, maxUnits]);
 
-  const effectiveLineHeight = Math.round(effectiveFontSize * 1.78);
+  // caller's line-height ratio (relative to requested fontSize) scaled to effective size
+  const lineHeightRatio = fontSize > 0 ? lineHeight / fontSize : 1.78;
+  const effectiveLineHeight = Math.round(effectiveFontSize * lineHeightRatio);
   const wordGap = Math.max(4, Math.round(effectiveFontSize * 0.32));
   const isCenteredPage = pageNumber === 1 || pageNumber === 2;
 

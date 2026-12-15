@@ -48,7 +48,7 @@ export function Navbar({
         <View style={styles.leftSection}>
           {showBack ? (
             <TouchableOpacity
-              onPress={() => router.back()}
+              onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
               style={styles.iconButton}
               accessibilityRole="button"
               accessibilityLabel="Kembali"

@@ -36,3 +36,8 @@ yarn-error.*
 
 # typescript
 *.tsbuildinfo
+
+# local tooling scratch (screenshots, agent notes from other projects)
+.tele-temp/
+.agents/rules/api-key.md
+.agents/skills/byok-gemini-docx/

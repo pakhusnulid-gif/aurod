@@ -39,19 +39,18 @@ export function TasbihModal({ visible, label, target, onClose }: TasbihModalProp
     }
   };
 
+  const safeTarget = Math.max(1, target);
+
   const handleTap = () => {
-    setCount((prev) => {
-      const next = prev + 1;
-      triggerHaptic(next === target);
-      return next;
-    });
+    const next = Math.min(count + 1, safeTarget);
+    if (next === count) return;
+    setCount(next);
+    triggerHaptic(next >= safeTarget);
   };
 
   const handleReset = () => {
     setCount(0);
   };
-
-  const safeTarget = Math.max(1, target);
   const progressPct = Math.min(100, (count / safeTarget) * 100);
   const isCompleted = count >= safeTarget;
 

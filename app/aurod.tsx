@@ -64,18 +64,26 @@ export default function AurodScreen() {
   const listArabicSize = fontSize + 2;
   const listArabicLineHeight = Math.round(listArabicSize * 1.85);
 
-  const scrollToKey = (key: string) => {
+  const scrollToKey = (key: string): boolean => {
     const y = sectionOffsets.current[key];
-    if (typeof y === 'number') {
-      scrollViewRef.current?.scrollTo({ y: Math.max(0, y - 12), animated: true });
-    }
+    if (typeof y !== 'number') return false;
+    scrollViewRef.current?.scrollTo({ y: Math.max(0, y - 12), animated: true });
+    return true;
   };
 
   useEffect(() => {
     if (!targetSection) return;
-    const timer = setTimeout(() => {
-      scrollToKey(targetSection);
-    }, 250);
+    // Offset berasal dari onLayout; pada layout pertama yang lambat offset
+    // belum ada saat timer pertama berbunyi — coba ulang beberapa kali.
+    let attempts = 0;
+    let timer: ReturnType<typeof setTimeout>;
+    const tryScroll = () => {
+      attempts += 1;
+      if (!scrollToKey(targetSection) && attempts < 6) {
+        timer = setTimeout(tryScroll, 250);
+      }
+    };
+    timer = setTimeout(tryScroll, 250);
     return () => clearTimeout(timer);
   }, [targetSection]);
 

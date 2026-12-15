@@ -286,27 +286,6 @@ function parseMinutes(timeStr: string): number {
   return hours * 60 + minutes;
 }
 
-export function getCurrentPrayer(prayerTimes: PrayerTimesResult, now: Date = new Date()): string {
-  const currentMinutes = Math.floor(nowInZoneSeconds(now, useJakarta(prayerTimes)) / 60);
-
-  const prayers = [
-    { name: 'Subuh', time: prayerTimes.fajr },
-    { name: 'Dzuhur', time: prayerTimes.dhuhr },
-    { name: 'Ashar', time: prayerTimes.asr },
-    { name: 'Maghrib', time: prayerTimes.maghrib },
-    { name: 'Isya', time: prayerTimes.isha },
-  ];
-
-  for (let i = prayers.length - 1; i >= 0; i--) {
-    const prayerMinutes = parseMinutes(prayers[i].time);
-    if (prayerMinutes >= 0 && currentMinutes >= prayerMinutes) {
-      return prayers[i].name;
-    }
-  }
-
-  return 'Isya';
-}
-
 export function getNextPrayer(
   prayerTimes: PrayerTimesResult,
   now: Date = new Date(),

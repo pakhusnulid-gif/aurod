@@ -8,7 +8,7 @@ export function Footer() {
   const themeColors = colors[theme];
 
   const handlePress = () => {
-    Linking.openURL('https://pakhusnul.id');
+    Linking.openURL('https://pakhusnul.id').catch(() => {});
   };
 
   return (

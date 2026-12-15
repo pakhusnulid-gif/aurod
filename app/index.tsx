@@ -482,7 +482,6 @@ const styles = StyleSheet.create({
     letterSpacing: 0.4,
   },
   sectionArabicPill: {
-    fontFamily: Platform.select({ web: 'Amiri-Bold, "Amiri", "Traditional Arabic", serif', default: 'Amiri-Bold' }),
     fontSize: 12.5,
     paddingHorizontal: spacing.sm,
     paddingVertical: 2,
@@ -526,7 +525,6 @@ const styles = StyleSheet.create({
     shadowRadius: 3,
   },
   cardTitleArabic: {
-    fontFamily: Platform.select({ web: 'Amiri-Bold, "Amiri", "Traditional Arabic", serif', default: 'Amiri-Bold' }),
     textAlign: 'center',
     userSelect: 'none',
   },

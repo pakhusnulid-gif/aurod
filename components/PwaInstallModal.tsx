@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   Modal,
   View,
@@ -77,19 +77,29 @@ export function PwaInstallModal({
     platformType === 'ios' ? 'ios' : 'android'
   );
   const [copied, setCopied] = useState(false);
+  const copiedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     if (visible) {
       setActiveTab(platformType === 'ios' ? 'ios' : 'android');
       setCopied(false);
+      if (copiedTimer.current) clearTimeout(copiedTimer.current);
     }
   }, [visible, platformType]);
+
+  useEffect(
+    () => () => {
+      if (copiedTimer.current) clearTimeout(copiedTimer.current);
+    },
+    []
+  );
 
   const handleCopy = async () => {
     const ok = await onCopyUrl();
     if (ok) {
       setCopied(true);
-      setTimeout(() => setCopied(false), 2500);
+      if (copiedTimer.current) clearTimeout(copiedTimer.current);
+      copiedTimer.current = setTimeout(() => setCopied(false), 2500);
     }
   };
 

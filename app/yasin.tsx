@@ -1,10 +1,11 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   View,
   Text,
   StyleSheet,
   ScrollView,
   TouchableOpacity,
+  Share,
   useWindowDimensions,
 } from 'react-native';
 import { MoreVertical, Repeat, Info, ArrowDown, ChevronRight, ChevronLeft, Check } from 'lucide-react-native';
@@ -37,6 +38,14 @@ export default function YasinScreen() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const { openTasbih: openTasbihCounter, modalProps: tasbihModalProps } = useTasbih();
   const [copiedAyat, setCopiedAyat] = useState<number | null>(null);
+  const copiedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(
+    () => () => {
+      if (copiedTimer.current) clearTimeout(copiedTimer.current);
+    },
+    []
+  );
 
   const isCompact = width < 480;
   const horizontalPad = isCompact ? spacing.md : spacing.lg;
@@ -80,9 +89,13 @@ export default function YasinScreen() {
         .writeText(item.arabic)
         .then(() => {
           setCopiedAyat(Number(item.nomor_ayat));
-          setTimeout(() => setCopiedAyat(null), 1600);
+          if (copiedTimer.current) clearTimeout(copiedTimer.current);
+          copiedTimer.current = setTimeout(() => setCopiedAyat(null), 1600);
         })
         .catch(() => {});
+    } else {
+      // Native tidak punya clipboard web; bagikan lewat share sheet sistem.
+      Share.share({ message: item.arabic }).catch(() => {});
     }
   };
 

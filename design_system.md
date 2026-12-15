@@ -48,7 +48,7 @@ Sistem desain **Aurod An-Nidhomiyyah** menggabungkan kesederhanaan bacaan kitab 
 ## 3. Tipografi & Arah Teks (Bidi/RTL)
 
 ### Font Family
-- **Arab:** `Amiri-Regular` (isi ayat/doa), `Amiri-Bold` (judul surat, basmalah, judul header).
+- **Arab:** 4 pilihan dari `constants/arabicFonts.ts` via `getArabicFontFamily(arabicFont, 'regular' | 'bold')` — Amiri (default; `Amiri-Regular` isi, `Amiri-Bold` judul), Scheherazade New, UthmanicHafs, LPMQ-IsepMisbah.
 - **UI & Terjemahan Latin:** System sans-serif default (`San Francisco` di iOS, `Roboto` di Android, sistem sans di web).
 
 ### Aturan Skala & Line Height

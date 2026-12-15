@@ -1,16 +1,18 @@
 import { useEffect, useState } from 'react';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { Platform } from 'react-native';
+import { Platform, View, Text, Image } from 'react-native';
 import { Asset } from 'expo-asset';
 import { useFrameworkReady } from '@/hooks/useFrameworkReady';
 import { ThemeProvider, useTheme } from '@/contexts/ThemeContext';
 import { colors } from '@/constants/theme';
-import { useFonts, Amiri_400Regular, Amiri_700Bold } from '@expo-google-fonts/amiri';
-import {
-  ScheherazadeNew_400Regular,
-  ScheherazadeNew_700Bold,
-} from '@expo-google-fonts/scheherazade-new';
+// Impor dalam per-face: impor dari root paket menarik semua varian font
+// (termasuk Italic/weight yang tidak dipakai) ke dalam bundle web.
+import { useFonts } from 'expo-font';
+import { Amiri_400Regular } from '@expo-google-fonts/amiri/400Regular';
+import { Amiri_700Bold } from '@expo-google-fonts/amiri/700Bold';
+import { ScheherazadeNew_400Regular } from '@expo-google-fonts/scheherazade-new/400Regular';
+import { ScheherazadeNew_700Bold } from '@expo-google-fonts/scheherazade-new/700Bold';
 import * as SplashScreen from 'expo-splash-screen';
 
 const UTHMANIC_FONT_ASSET = require('@/assets/fonts/UthmanicHafs.ttf');
@@ -241,7 +243,36 @@ export default function RootLayout() {
   }, []);
 
   if (!allFontsReady) {
-    return null;
+    // Fallback bermerek (warna splash) alih-alih layar putih kosong saat
+    // font lambat dimuat pada jaringan pelan.
+    return (
+      <View
+        style={{
+          flex: 1,
+          backgroundColor: '#10B981',
+          alignItems: 'center',
+          justifyContent: 'center',
+          padding: 24,
+        }}
+      >
+        <Image
+          source={require('@/assets/images/logo-kasan.png')}
+          style={{ width: 96, height: 96, borderRadius: 20 }}
+          accessibilityLabel="Logo Pondok Pesantren An-Nidhomiyyah"
+        />
+        <Text
+          style={{
+            color: '#FFFFFF',
+            fontSize: 18,
+            fontWeight: '700',
+            marginTop: 16,
+            textAlign: 'center',
+          }}
+        >
+          Aurod An-Nidhomiyyah
+        </Text>
+      </View>
+    );
   }
 
   return (

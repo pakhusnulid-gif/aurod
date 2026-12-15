@@ -12,7 +12,7 @@ Dokumen ringkasan arsitektur ini dibuat sebagai panduan cepat pengembang (AI mau
 | **App Platform** | **Expo (SDK 54)** + **Expo Router (v6.0.8)** | File-based routing, native bridge, build system |
 | **Language** | **TypeScript (v5.9.2)** | Strict typing lintas komponen dan data kitab |
 | **Platform Target** | **Mobile-First Web (PWA)** + **Android/iOS** | Static export Metro (`output: "static"`), Service Worker offline caching |
-| **Typography & Icons** | `@expo-google-fonts/amiri`, `lucide-react-native` | Tipografi Arab standar mushaf dan ikon modern |
+| **Typography & Icons** | `@expo-google-fonts/amiri`, `@expo-google-fonts/scheherazade-new`, font lokal `assets/fonts/` (UthmanicHafs, LPMQ-IsepMisbah), `lucide-react-native` | Tipografi Arab (4 pilihan font via `constants/arabicFonts.ts`) dan ikon modern |
 | **State & Storage** | **React Context API** + `@react-native-async-storage/async-storage` | State global tema/font lokal tanpa dependensi backend eksternal |
 | **Build Tools** | **Metro Bundler**, **EAS Build** (`eas.json`) | Build pipeline native & PWA |
 
@@ -23,14 +23,16 @@ Dokumen ringkasan arsitektur ini dibuat sebagai panduan cepat pengembang (AI mau
 ```text
 aurod/
 ├── app/                          # Routing halaman (Expo Router file-based)
-│   ├── _layout.tsx               # Root Layout (font loading, ThemeProvider, SafeAreaProvider, Stack)
+│   ├── _layout.tsx               # Root Layout (font loading, ThemeProvider, Stack)
 │   ├── +html.tsx                 # Master template HTML PWA (meta viewport, lang, PWA manifest)
 │   ├── +not-found.tsx            # Halaman 404
 │   ├── index.tsx                 # Beranda (HeroKubah, PrayerTimes, Menu Utama, Info Pesantren)
 │   ├── yasin.tsx                 # Bacaan Yasin Fadhilah (83 ayat + 5 sisipan doa + quick jump)
 │   ├── aurod.tsx                 # Bacaan Aurod An-Nidhomiyyah (Pembukaan, Aurod I-III, Hailalah, Sanad)
 │   ├── tawassul.tsx              # Bacaan Hadiah Fatihah / Tawassul Masyayikh
-│   └── tahlil.tsx                # Susunan Tahlil lengkap + Doa Penutup
+│   ├── tahlil.tsx                # Susunan Tahlil lengkap + Doa Penutup
+│   ├── sholawat-fatih.tsx        # Bacaan Sholawat Fatih
+│   └── quran/                    # Al-Qur'an per surah ([surah].tsx), per juz, per halaman/mushaf, indeks pencarian
 │
 ├── components/                   # Komponen antarmuka (Reusable UI)
 │   ├── AppShell.tsx              # Wrapper layout responsif (maxWidth 480px beranda, 680px bacaan)
@@ -77,14 +79,14 @@ aurod/
 
 1. **Database / Backend**:
    - **Arsitektur**: Aplikasi ini **100% Client-Side Offline-First** (Static Site / Serverless PWA).
-   - **Cloud Database**: **TIDAK ADA**. Paket `@supabase/supabase-js` pada `package.json` adalah artefak bawaan starter kit dan **tidak digunakan/tidak ada koneksi aktif**.
+   - **Cloud Database**: **TIDAK ADA**. Paket starter `@supabase/supabase-js` sudah dihapus dari `package.json`; tidak ada backend/koneksi aktif.
    - **Penyimpanan Lokal (Persistence)**: Menggunakan `@react-native-async-storage/async-storage` via [`contexts/ThemeContext.tsx`](file:///L:/5.%20PONDOK%20NIDOMIYYYAH/3.%20KASAN/APLIKASI%20AUROD/AUROD%20CODEBASE/aurod/contexts/ThemeContext.tsx).
-     - Kunci tersimpan: `theme` (`'light'` | `'dark'`), `fontSize` (number `18-40`), `showTranslation` (boolean), `showLatin` (boolean).
+     - Kunci tersimpan: `theme` (`'light'` | `'dark'`), `fontSize` (number `18-40`), `arabicFont`, `showTranslation` (boolean), `showLatin` (boolean), `quranViewMode` (`'page'` | `'ayah'`).
 
 2. **API & Layanan Eksternal**:
    - **API Konten / Kitab**: **Tidak ada**. Seluruh naskah tersimpan lokal di [`constants/*Data.ts`](file:///L:/5.%20PONDOK%20NIDOMIYYYAH/3.%20KASAN/APLIKASI%20AUROD/AUROD%20CODEBASE/aurod/constants/).
    - **API Jadwal Salat**: **Tidak memanggil API pihak ketiga**. Waktu salat dikalkulasi langsung di perangkat pengguna secara matematis-astronomis di [`utils/prayerTimes.ts`](file:///L:/5.%20PONDOK%20NIDOMIYYYAH/3.%20KASAN/APLIKASI%20AUROD/AUROD%20CODEBASE/aurod/utils/prayerTimes.ts) dengan acuan tabel lokal di [`constants/tubanPrayerSchedule2026.ts`](file:///L:/5.%20PONDOK%20NIDOMIYYYAH/3.%20KASAN/APLIKASI%20AUROD/AUROD%20CODEBASE/aurod/constants/tubanPrayerSchedule2026.ts).
-   - **API Lokasi**: Menggunakan sensor perangkat lokal melalui [`utils/locationService.ts`](file:///L:/5.%20PONDOK%20NIDOMIYYYAH/3.%20KASAN/APLIKASI%20AUROD/AUROD%20CODEBASE/aurod/utils/locationService.ts) (Web Geolocation API atau `expo-location`). Fallback koordinat default terkunci ke Tuban (`lat: -6.8976, lng: 112.0478`).
+   - **API Lokasi**: Native memakai GPS perangkat (`expo-location`) melalui [`utils/locationService.ts`](file:///L:/5.%20PONDOK%20NIDOMIYYYAH/3.%20KASAN/APLIKASI%20AUROD/AUROD%20CODEBASE/aurod/utils/locationService.ts); **web selalu memakai lokasi Tuban** (`getWebLocation` mengembalikan default, tanpa Web Geolocation). Fallback default: Tuban (`lat: -6.8976, lng: 112.0478`).
    - **Konfigurasi Build & Environment**: Seluruh setelan aplikasi dikelola di [`app.json`](file:///L:/5.%20PONDOK%20NIDOMIYYYAH/3.%20KASAN/APLIKASI%20AUROD/AUROD%20CODEBASE/aurod/app.json) dan [`eas.json`](file:///L:/5.%20PONDOK%20NIDOMIYYYAH/3.%20KASAN/APLIKASI%20AUROD/AUROD%20CODEBASE/aurod/eas.json). Tidak ada file `.env` rahasia yang wajib disediakan untuk menjalankan aplikasi.
 
 ---
@@ -95,7 +97,7 @@ Gunakan daftar ini agar revisi berikutnya dapat langsung dieksekusi tanpa perlu 
 
 ### A. Integritas Konten Kitab (Aturan Paling Sakral)
 - **Dilarang keras mengubah harakat, memotong ayat, atau meringkas teks Arab** di [`constants/yasinData.ts`](file:///L:/5.%20PONDOK%20NIDOMIYYYAH/3.%20KASAN/APLIKASI%20AUROD/AUROD%20CODEBASE/aurod/constants/yasinData.ts), [`constants/aurodData.ts`](file:///L:/5.%20PONDOK%20NIDOMIYYYAH/3.%20KASAN/APLIKASI%20AUROD/AUROD%20CODEBASE/aurod/constants/aurodData.ts), [`constants/tawassulData.ts`](file:///L:/5.%20PONDOK%20NIDOMIYYYAH/3.%20KASAN/APLIKASI%20AUROD/AUROD%20CODEBASE/aurod/constants/tawassulData.ts), maupun [`constants/tahlilData.ts`](file:///L:/5.%20PONDOK%20NIDOMIYYYAH/3.%20KASAN/APLIKASI%20AUROD/AUROD%20CODEBASE/aurod/constants/tahlilData.ts) kecuali atas instruksi eksplisit perbaikan naskah dari munjiz/pesantren.
-- Semua teks Arab **wajib** menyertakan style `writingDirection: 'rtl'` dan `fontFamily: 'Amiri_400Regular'` (atau `Amiri_700Bold`). Teks terjemahan/Latin **wajib** `writingDirection: 'ltr'`.
+- Semua teks Arab **wajib** menyertakan style `writingDirection: 'rtl'` dan font dari `getArabicFontFamily(arabicFont, 'regular' | 'bold')` di [`constants/arabicFonts.ts`](file:///L:/5.%20PONDOK%20NIDOMIYYYAH/3.%20KASAN/APLIKASI%20AUROD/AUROD%20CODEBASE/aurod/constants/arabicFonts.ts) (nama family terdaftar seperti `'Amiri-Regular'`/`'Amiri-Bold'` — **bukan** `Amiri_400Regular`). Teks terjemahan/Latin **wajib** `writingDirection: 'ltr'`.
 
 ### B. Standar Tampilan & Layout Mobile-First
 - **AppShell Constraint**:
