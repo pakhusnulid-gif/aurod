@@ -29,6 +29,9 @@ interface MushafPageViewProps {
   onSelectAyah: (surah: number, ayah: number) => void;
   fontSize: number;
   lineHeight: number;
+  /** Tinggi area baca yang tersedia (layar − Navbar − toolbar − padding).
+   *  Bila diberikan, ukuran huruf diperkecil agar satu halaman muat satu layar. */
+  availableHeight?: number;
   fontFamily: string;
   fontFamilyBold: string;
   textColor: string;
@@ -50,6 +53,7 @@ export function MushafPageView({
   onSelectAyah,
   fontSize,
   lineHeight,
+  availableHeight,
   fontFamily,
   fontFamilyBold,
   textColor,
@@ -61,7 +65,7 @@ export function MushafPageView({
   const { width: windowWidth } = useWindowDimensions();
   const [measuredWidth, setMeasuredWidth] = useState<number>(0);
 
-  const availableWidth = measuredWidth > 0 ? measuredWidth : Math.max(260, windowWidth - 44);
+  const availableWidth = measuredWidth > 0 ? measuredWidth : Math.max(260, windowWidth - 32);
 
   const maxUnits = useMemo(() => {
     let max = 0;
@@ -73,15 +77,42 @@ export function MushafPageView({
     return max;
   }, [lines]);
 
-  // Pastikan baris terpadat pada halaman selalu muat dalam 1 baris di lebar layar aktif.
-  const effectiveFontSize = useMemo(() => {
-    if (maxUnits <= 0) return fontSize;
-    const maxFit = Math.floor(availableWidth / (maxUnits * 0.45));
-    return Math.max(12, Math.min(fontSize, maxFit));
-  }, [availableWidth, fontSize, maxUnits]);
+  // Hitung baris riil di layar: isi + band surah + bismillah (masing‑masing 1 baris).
+  const rowStats = useMemo(() => {
+    let rows = 0;
+    let bands = 0;
+    let bismillahs = 0;
+    for (const line of lines) {
+      if (!line.length) continue;
+      rows += 1;
+      const first = line[0];
+      if (first.a === 1) {
+        bands += 1;
+        if (first.s !== 1 && first.s !== 9) bismillahs += 1;
+      }
+    }
+    return { rows, bands, bismillahs };
+  }, [lines]);
 
   // caller's line-height ratio (relative to requested fontSize) scaled to effective size
   const lineHeightRatio = fontSize > 0 ? lineHeight / fontSize : 1.78;
+
+  // Ukuran huruf dibatasi lebar (baris terpadat muat 1 baris) DAN tinggi
+  // (seluruh halaman muat satu layar bila availableHeight diberikan).
+  const effectiveFontSize = useMemo(() => {
+    if (maxUnits <= 0) return fontSize;
+    const widthFit = Math.floor(availableWidth / (maxUnits * 0.45));
+    let fit = Math.min(fontSize, widthFit);
+    if (availableHeight && availableHeight > 0 && rowStats.rows > 0) {
+      // Band surah ≈ 1,1× ukuran huruf + margin tetap 18dp; bismillah margin 4dp.
+      const fixed = rowStats.bands * 18 + rowStats.bismillahs * 4 + 6;
+      const units = rowStats.rows * lineHeightRatio + rowStats.bands * 1.1;
+      const heightFit = Math.floor((availableHeight - fixed) / units);
+      fit = Math.min(fit, heightFit);
+    }
+    return Math.max(12, fit);
+  }, [availableWidth, availableHeight, fontSize, maxUnits, rowStats, lineHeightRatio]);
+
   const effectiveLineHeight = Math.round(effectiveFontSize * lineHeightRatio);
   const wordGap = Math.max(4, Math.round(effectiveFontSize * 0.32));
   const isCenteredPage = pageNumber === 1 || pageNumber === 2;
@@ -102,7 +133,10 @@ export function MushafPageView({
         const first = words[0];
         const startsSurah = first.a === 1;
         const showBismillah = startsSurah && first.s !== 1 && first.s !== 9;
-        const isShortTrailing = words.length <= 2 && estimateLineUnits(words) < 16;
+        // Baris yang lebarnya <70% baris terpadat halaman tidak direnggangkan
+        // paksa (space-between membuat jarak antar-kata sangat lebar); pakai
+        // jarak kata alami rata kanan. Baris penuh tetap rata kanan-kiri.
+        const isShortTrailing = estimateLineUnits(words) < maxUnits * 0.7;
 
         return (
           <React.Fragment key={`line-${index}-${first.s}-${first.a}`}>

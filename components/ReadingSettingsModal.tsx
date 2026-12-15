@@ -97,6 +97,13 @@ export function ReadingSettingsModal({
               </Text>
             </View>
 
+            {showViewModeOption && (
+              <Text style={[styles.modeHint, { color: themeColors.textSecondary }]}>
+                Mode per halaman memakai mushaf 15 baris dengan pemenggalan baris
+                mengikuti mushaf cetak.
+              </Text>
+            )}
+
             <View style={styles.rowHeader}>
               <Text style={[styles.label, { color: themeColors.text }]}>
                 Ukuran Huruf
@@ -327,6 +334,12 @@ const styles = StyleSheet.create({
   previewArabic: {
     textAlign: 'center',
     writingDirection: 'rtl',
+  },
+  modeHint: {
+    fontSize: 12,
+    lineHeight: 17,
+    marginBottom: spacing.md,
+    marginTop: -spacing.xs,
   },
   rowHeader: {
     flexDirection: 'row',

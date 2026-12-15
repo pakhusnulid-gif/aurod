@@ -8,19 +8,19 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   Bookmark,
   BookmarkCheck,
   BookOpen,
+  ChevronLeft,
+  ChevronRight,
   Layers,
 } from 'lucide-react-native';
 import { AppShell } from '@/components/AppShell';
 import { AyahMarker } from '@/components/AyahMarker';
-import { BottomNav } from '@/components/BottomNav';
-import { Footer } from '@/components/Footer';
 import { MushafPageView } from '@/components/MushafPageView';
 import { QuranNotFound } from '@/components/QuranNotFound';
-import { PrevNextNav } from '@/components/PrevNextNav';
 import { Navbar } from '@/components/Navbar';
 import { QuranAyahSheet } from '@/components/QuranAyahSheet';
 import { ReadingSettingsModal } from '@/components/ReadingSettingsModal';
@@ -37,6 +37,7 @@ import {
   getPageJuzLabel,
   getPageSurahLabel,
   getSurahArabicName,
+  getSurahName,
 } from '@/utils/quranHelpers';
 import { toArabicDigits } from '@/utils/arabicNumerals';
 import {
@@ -73,7 +74,8 @@ export default function QuranPageScreen() {
   const { page: pageParam } = useLocalSearchParams<{ page?: string }>();
   const router = useRouter();
   const { theme, fontSize, arabicFont, showTranslation, showLatin } = useTheme();
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const themeColors = colors[theme];
   const arabicFontRegular = getArabicFontFamily(arabicFont, 'regular');
   const arabicFontBold = getArabicFontFamily(arabicFont, 'bold');
@@ -113,11 +115,20 @@ export default function QuranPageScreen() {
   const [activeAyah, setActiveAyah] = useState<QuranAyah | null>(null);
   const scrollRef = useRef<ScrollView>(null);
 
-  const horizontalPad = width < 480 ? spacing.sm + 2 : spacing.md;
+  // Mode mushaf full-bleed: padding konten + padding frame total ≈16-20dp
+  // agar lebar teks maksimal (huruf bisa lebih besar). Mode cadangan tetap.
+  const horizontalPad = mushafLines
+    ? width < 480
+      ? spacing.sm
+      : spacing.sm + 4
+    : width < 480
+      ? spacing.sm + 2
+      : spacing.md;
   const pageFontSize = fontSize + 1;
   const pageLineHeight = Math.round(pageFontSize * 1.95);
-  // Mushaf cetak lebih rapat: baris tetap dengan jarak ~1.7× ukuran huruf.
-  const mushafLineHeight = Math.round(pageFontSize * 1.7);
+  // Baris mushaf lebih lapang (~1.9×) seperti NU Online; MushafPageView
+  // tetap membatasinya lewat fit-tinggi agar satu halaman muat satu layar.
+  const mushafLineHeight = Math.round(pageFontSize * 1.9);
   const markerSize = Math.round(pageFontSize * 0.95);
   const metaFontSize = Math.max(10, Math.round(fontSize * 0.42));
 
@@ -203,10 +214,41 @@ export default function QuranPageScreen() {
   const startBookmarked = firstAyah ? isBookmarked(firstAyah) : false;
   const showExtraText = showTranslation || showLatin;
 
+  // Tinggi area baca = tinggi layar − Navbar − toolbar bawah − padding.
+  // Dipakai MushafPageView agar 15 baris muat satu layar tanpa scroll.
+  const isMushafMode = Boolean(mushafLines);
+  const navbarHeight =
+    Math.max(insets.top, spacing.sm) +
+    spacing.xs + // paddingTop ekstra di Navbar
+    (spacing.xs + 2) + // paddingBottom Navbar
+    44 + // minHeight baris Navbar
+    (isMushafMode ? 18 : 0) + // baris subtitle
+    1; // borderBottom
+  const toolbarHeight =
+    (spacing.xs + 2) + 44 + Math.max(insets.bottom, spacing.xs);
+  const frameVerticalPad = isMushafMode ? spacing.xs * 2 : (spacing.sm + 2) * 2;
+  const bodyVerticalPad = isMushafMode ? spacing.xs * 2 : (spacing.sm + 2) * 2;
+  const mushafAvailableHeight = Math.max(
+    200,
+    height -
+      navbarHeight -
+      toolbarHeight -
+      (spacing.sm + 2) - // paddingTop konten
+      spacing.sm - // paddingBottom konten
+      frameVerticalPad -
+      bodyVerticalPad -
+      26 // baris kata alihan di kaki frame
+  );
+
   return (
     <AppShell maxWidth={680}>
       <Navbar
         title={`Halaman ${pageNumber}`}
+        subtitle={
+          isMushafMode
+            ? `${getPageJuzLabel(pageMeta)} · ${getSurahName(pageMeta.surahStart)}`
+            : undefined
+        }
         showBack
         showReadingSettings
         onOpenReadingSettings={() => setSettingsOpen(true)}
@@ -218,19 +260,8 @@ export default function QuranPageScreen() {
         contentContainerStyle={[styles.content, { paddingHorizontal: horizontalPad }]}
         showsVerticalScrollIndicator={false}
       >
-        {/* Lembar mushaf: satu blok teks mengalir, dibingkai seperti halaman cetak */}
-        {mushafLines ? (
-          <View
-            style={[
-              styles.previewNotice,
-              { backgroundColor: themeColors.calloutBg, borderColor: themeColors.calloutBorder },
-            ]}
-          >
-            <Text style={[styles.previewNoticeText, { color: themeColors.calloutText }]}>
-              Pratinjau mushaf 15 baris · pemenggalan baris mengikuti mushaf cetak
-            </Text>
-          </View>
-        ) : null}
+        {/* Lembar mushaf: satu blok teks mengalir, dibingkai seperti halaman cetak.
+            Info "15 baris mengikuti mushaf cetak" kini ada di Pengaturan Bacaan. */}
         <View
           style={[
             styles.pageFrame,
@@ -239,8 +270,11 @@ export default function QuranPageScreen() {
               borderColor: themeColors.accentGold,
               shadowColor: themeColors.shadow,
             },
+            // Mode mushaf: borderless full-bleed, header pindah ke Navbar.
+            isMushafMode && styles.pageFrameMushaf,
           ]}
         >
+          {!isMushafMode ? (
           <View style={styles.pageHeader}>
             <Text
               style={[styles.pageHeaderMeta, { color: themeColors.textSecondary, fontSize: metaFontSize }]}
@@ -268,11 +302,13 @@ export default function QuranPageScreen() {
               {toArabicDigits(pageNumber)}
             </Text>
           </View>
+          ) : null}
 
           <View
             style={[
               styles.pageBody,
               { borderColor: theme === 'dark' ? 'rgba(197, 168, 128, 0.35)' : 'rgba(162, 123, 54, 0.35)' },
+              isMushafMode && styles.pageBodyMushaf,
             ]}
           >
             {mushafLines ? (
@@ -283,6 +319,7 @@ export default function QuranPageScreen() {
                 onSelectAyah={handleSelectAyahByKey}
                 fontSize={pageFontSize}
                 lineHeight={mushafLineHeight}
+                availableHeight={mushafAvailableHeight}
                 fontFamily={arabicFontRegular}
                 fontFamilyBold={arabicFontBold}
                 textColor={themeColors.text}
@@ -381,119 +418,34 @@ export default function QuranPageScreen() {
             })
             )}
           </View>
-        </View>
 
-        {pageMeta.catchWord ? (
-          <View
-            style={[
-              styles.catchWordCard,
-              { backgroundColor: themeColors.card, borderColor: themeColors.border },
-            ]}
-          >
-            <Text style={[styles.catchWordLabel, { color: themeColors.textSecondary }]}>
-              Kata alihan ke halaman {pageNumber + 1}
-            </Text>
+          {/* Kata alihan: satu baris kecil di kaki frame, bukan kartu tersendiri */}
+          {pageMeta.catchWord ? (
+            <View style={styles.catchWordRow}>
+              <Text style={[styles.catchWordLabel, { color: themeColors.textSecondary }]}>
+                Kata alihan ke halaman {pageNumber + 1}
+              </Text>
+              <Text
+                style={[
+                  styles.catchWordArabic,
+                  {
+                    color: themeColors.primary,
+                    fontFamily: arabicFontBold,
+                    fontSize: Math.round(fontSize * 0.62),
+                    lineHeight: Math.round(fontSize * 0.62 * 1.5),
+                  },
+                ]}
+              >
+                {pageMeta.catchWord}
+              </Text>
+            </View>
+          ) : (
             <Text
-              style={[
-                styles.catchWordArabic,
-                {
-                  color: themeColors.primary,
-                  fontFamily: arabicFontBold,
-                  fontSize: fontSize + 2,
-                  lineHeight: Math.round((fontSize + 2) * 1.6),
-                },
-              ]}
+              style={[styles.endRow, { color: themeColors.calloutText }]}
             >
-              {pageMeta.catchWord}
-            </Text>
-          </View>
-        ) : (
-          <View
-            style={[
-              styles.endCard,
-              { backgroundColor: themeColors.calloutBg, borderColor: themeColors.calloutBorder },
-            ]}
-          >
-            <Text style={[styles.endCardText, { color: themeColors.calloutText }]}>
               Akhir mushaf · Halaman {TOTAL_PAGES}
             </Text>
-          </View>
-        )}
-
-        <View style={styles.actionRow}>
-          <TouchableOpacity
-            activeOpacity={0.78}
-            onPress={() => firstAyah && toggleBookmark(firstAyah)}
-            disabled={!firstAyah}
-            accessibilityRole="button"
-            accessibilityLabel="Tandai halaman ini"
-            style={[
-              styles.actionButton,
-              {
-                backgroundColor: startBookmarked ? themeColors.calloutBg : themeColors.card,
-                borderColor: startBookmarked ? themeColors.calloutBorder : themeColors.border,
-              },
-            ]}
-          >
-            {startBookmarked ? (
-              <BookmarkCheck color={themeColors.primary} size={15} />
-            ) : (
-              <Bookmark color={themeColors.textSecondary} size={15} />
-            )}
-            <Text
-              style={[
-                styles.actionButtonText,
-                { color: startBookmarked ? themeColors.primary : themeColors.textSecondary },
-              ]}
-            >
-              {startBookmarked ? 'Halaman ditandai' : 'Tandai halaman'}
-            </Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            activeOpacity={0.78}
-            onPress={() =>
-              router.push({
-                pathname: '/quran/[surah]',
-                params: {
-                  surah: String(pageMeta.surahStart),
-                  ayah: String(pageMeta.ayahStart),
-                },
-              })
-            }
-            accessibilityRole="button"
-            accessibilityLabel="Buka surah pada halaman ini"
-            style={[
-              styles.actionButton,
-              { backgroundColor: themeColors.card, borderColor: themeColors.border },
-            ]}
-          >
-            <BookOpen color={themeColors.textSecondary} size={15} />
-            <Text style={[styles.actionButtonText, { color: themeColors.textSecondary }]}>
-              Baris per Ayat
-            </Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            activeOpacity={0.78}
-            onPress={() =>
-              router.push({
-                pathname: '/quran/juz/[juz]',
-                params: { juz: String(pageMeta.juz[0] ?? 1) },
-              })
-            }
-            accessibilityRole="button"
-            accessibilityLabel={`Buka juz ${pageMeta.juz[0] ?? 1}`}
-            style={[
-              styles.actionButton,
-              { backgroundColor: themeColors.card, borderColor: themeColors.border },
-            ]}
-          >
-            <Layers color={themeColors.textSecondary} size={15} />
-            <Text style={[styles.actionButtonText, { color: themeColors.textSecondary }]}>
-              Juz
-            </Text>
-          </TouchableOpacity>
+          )}
         </View>
 
         {showExtraText && (
@@ -528,25 +480,96 @@ export default function QuranPageScreen() {
           </View>
         )}
 
-        <PrevNextNav
-          prevLabel="Sebelumnya"
-          prevValue={pageNumber > 1 ? `Halaman ${pageNumber - 1}` : '—'}
-          nextLabel="Berikutnya"
-          nextValue={pageNumber < TOTAL_PAGES ? `Halaman ${pageNumber + 1}` : '—'}
-          onPrev={() => goToPage(pageNumber - 1)}
-          onNext={() => goToPage(pageNumber + 1)}
-          prevDisabled={pageNumber <= 1}
-          nextDisabled={pageNumber >= TOTAL_PAGES}
-          prevAccessibilityLabel="Halaman sebelumnya"
-          nextAccessibilityLabel="Halaman berikutnya"
-        />
-
-        <Text style={[styles.attribution, { color: themeColors.textSecondary }]}>
-          Sumber data: Kementerian Agama RI
-        </Text>
-
-        <Footer />
       </ScrollView>
+
+      {/* Toolbar bawah tetap (pengganti BottomNav + tombol aksi + prev/next):
+          ikon saja, selalu terlihat, tidak ikut scroll */}
+      <View
+        style={[
+          styles.toolbar,
+          {
+            backgroundColor: themeColors.surface,
+            borderTopColor: themeColors.border,
+            paddingBottom: Math.max(insets.bottom, spacing.xs),
+          },
+        ]}
+      >
+        <TouchableOpacity
+          activeOpacity={0.7}
+          onPress={() => goToPage(pageNumber - 1)}
+          disabled={pageNumber <= 1}
+          accessibilityRole="button"
+          accessibilityLabel="Halaman sebelumnya"
+          accessibilityState={{ disabled: pageNumber <= 1 }}
+          style={[styles.toolbarButton, pageNumber <= 1 && styles.toolbarButtonDisabled]}
+        >
+          <ChevronLeft color={themeColors.text} size={22} />
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          activeOpacity={0.7}
+          onPress={() => firstAyah && toggleBookmark(firstAyah)}
+          disabled={!firstAyah}
+          accessibilityRole="button"
+          accessibilityLabel="Tandai halaman ini"
+          accessibilityState={{ selected: startBookmarked }}
+          style={styles.toolbarButton}
+        >
+          {startBookmarked ? (
+            <BookmarkCheck color={themeColors.primary} size={21} />
+          ) : (
+            <Bookmark color={themeColors.textSecondary} size={21} />
+          )}
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          activeOpacity={0.7}
+          onPress={() =>
+            router.push({
+              pathname: '/quran/[surah]',
+              params: {
+                surah: String(pageMeta.surahStart),
+                ayah: String(pageMeta.ayahStart),
+              },
+            })
+          }
+          accessibilityRole="button"
+          accessibilityLabel="Buka surah pada halaman ini (baris per ayat)"
+          style={styles.toolbarButton}
+        >
+          <BookOpen color={themeColors.textSecondary} size={21} />
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          activeOpacity={0.7}
+          onPress={() =>
+            router.push({
+              pathname: '/quran/juz/[juz]',
+              params: { juz: String(pageMeta.juz[0] ?? 1) },
+            })
+          }
+          accessibilityRole="button"
+          accessibilityLabel={`Buka juz ${pageMeta.juz[0] ?? 1}`}
+          style={styles.toolbarButton}
+        >
+          <Layers color={themeColors.textSecondary} size={21} />
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          activeOpacity={0.7}
+          onPress={() => goToPage(pageNumber + 1)}
+          disabled={pageNumber >= TOTAL_PAGES}
+          accessibilityRole="button"
+          accessibilityLabel="Halaman berikutnya"
+          accessibilityState={{ disabled: pageNumber >= TOTAL_PAGES }}
+          style={[
+            styles.toolbarButton,
+            pageNumber >= TOTAL_PAGES && styles.toolbarButtonDisabled,
+          ]}
+        >
+          <ChevronRight color={themeColors.text} size={22} />
+        </TouchableOpacity>
+      </View>
 
       <QuranAyahSheet
         ayah={activeAyah}
@@ -557,8 +580,6 @@ export default function QuranPageScreen() {
         }}
         onClose={() => setActiveAyah(null)}
       />
-
-      <BottomNav active="quran" />
 
       <ReadingSettingsModal
         visible={settingsOpen}
@@ -577,19 +598,7 @@ const styles = StyleSheet.create({
   },
   content: {
     paddingTop: spacing.sm + 2,
-    paddingBottom: spacing.lg,
-  },
-  previewNotice: {
-    borderWidth: 1,
-    borderRadius: borderRadius.md,
-    paddingHorizontal: spacing.sm + 2,
-    paddingVertical: spacing.xs + 2,
-    marginBottom: spacing.sm,
-  },
-  previewNoticeText: {
-    fontSize: 11.5,
-    fontWeight: '600',
-    textAlign: 'center',
+    paddingBottom: spacing.sm,
   },
   pageFrame: {
     borderRadius: borderRadius.lg,
@@ -599,6 +608,18 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.06,
     shadowRadius: 8,
     elevation: 2,
+  },
+  // Mode mushaf: tanpa bingkai kartu — teks mendekati tepi layar.
+  pageFrameMushaf: {
+    borderWidth: 0,
+    borderRadius: 0,
+    backgroundColor: 'transparent',
+    borderColor: 'transparent',
+    shadowOpacity: 0,
+    shadowRadius: 0,
+    elevation: 0,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
   },
   pageHeader: {
     flexDirection: 'row',
@@ -622,6 +643,12 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm + 2,
     gap: spacing.sm,
   },
+  // Mode mushaf: garis atas/bawah frame dibuang, padding vertikal minimal.
+  pageBodyMushaf: {
+    borderTopWidth: 0,
+    borderBottomWidth: 0,
+    paddingVertical: spacing.xs,
+  },
   segment: {
     gap: spacing.xs,
   },
@@ -643,52 +670,43 @@ const styles = StyleSheet.create({
   bismillahInline: {
     writingDirection: 'rtl',
   },
-  catchWordCard: {
-    borderRadius: borderRadius.md,
-    borderWidth: 1,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    marginTop: spacing.sm,
-    gap: 2,
+  catchWordRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+    paddingTop: spacing.xs + 2,
   },
   catchWordLabel: {
-    fontSize: 10.5,
-    fontWeight: '800',
+    fontSize: 10,
+    fontWeight: '700',
     letterSpacing: 0.2,
+    flexShrink: 1,
   },
   catchWordArabic: {
     textAlign: 'right',
     writingDirection: 'rtl',
   },
-  endCard: {
-    borderRadius: borderRadius.md,
-    borderWidth: 1,
-    padding: spacing.sm,
-    marginTop: spacing.sm,
-  },
-  endCardText: {
-    fontSize: 12,
+  endRow: {
+    fontSize: 11,
     fontWeight: '700',
     textAlign: 'center',
+    paddingTop: spacing.xs + 2,
   },
-  actionRow: {
+  toolbar: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.xs + 2,
-    marginTop: spacing.sm + 2,
+    borderTopWidth: 1,
+    paddingTop: spacing.xs + 2,
+    paddingHorizontal: spacing.sm,
   },
-  actionButton: {
-    flexDirection: 'row',
+  toolbarButton: {
+    flex: 1,
+    minHeight: 44,
     alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: spacing.sm + 2,
-    minHeight: 34,
-    borderRadius: borderRadius.full,
-    borderWidth: 1,
+    justifyContent: 'center',
   },
-  actionButtonText: {
-    fontSize: 11.5,
-    fontWeight: '700',
+  toolbarButtonDisabled: {
+    opacity: 0.35,
   },
   extraBlock: {
     borderRadius: borderRadius.md,
@@ -705,10 +723,5 @@ const styles = StyleSheet.create({
   },
   extraRow: {
     writingDirection: 'ltr',
-  },
-  attribution: {
-    fontSize: 10.5,
-    textAlign: 'center',
-    marginTop: spacing.md,
   },
 });

@@ -10,6 +10,8 @@ const LOGO_PESANTREN = require('@/assets/images/logo-pesantren.jpg');
 
 interface NavbarProps {
   title: string;
+  /** Baris kecil di bawah judul (mis. "Juz 1 · Al-Baqarah" di halaman mushaf). */
+  subtitle?: string;
   showBack?: boolean;
   showBrandLogo?: boolean;
   showReadingSettings?: boolean;
@@ -20,6 +22,7 @@ interface NavbarProps {
 
 export function Navbar({
   title,
+  subtitle,
   showBack = false,
   showBrandLogo = false,
   showReadingSettings = false,
@@ -64,14 +67,24 @@ export function Navbar({
           ) : null}
         </View>
 
-        <Text
-          style={[styles.title, { color: themeColors.text }]}
-          numberOfLines={1}
-          adjustsFontSizeToFit
-          minimumFontScale={0.82}
-        >
-          {title}
-        </Text>
+        <View style={styles.titleWrap}>
+          <Text
+            style={[styles.title, { color: themeColors.text }]}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.82}
+          >
+            {title}
+          </Text>
+          {subtitle ? (
+            <Text
+              style={[styles.subtitle, { color: themeColors.textSecondary }]}
+              numberOfLines={1}
+            >
+              {subtitle}
+            </Text>
+          ) : null}
+        </View>
 
         <View style={styles.rightSection}>
           {showTasbih && onOpenTasbih && (
@@ -146,11 +159,21 @@ const styles = StyleSheet.create({
     height: 32,
     borderRadius: borderRadius.sm,
   },
-  title: {
+  titleWrap: {
     flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  title: {
     fontSize: 18,
     fontFamily: 'Amiri-Bold',
     textAlign: 'center',
+  },
+  subtitle: {
+    fontSize: 11.5,
+    fontWeight: '600',
+    textAlign: 'center',
+    marginTop: 1,
   },
   iconButton: {
     minWidth: 44,
