@@ -157,8 +157,8 @@ export default function QuranPageScreen() {
   // agar lebar teks maksimal (huruf bisa lebih besar). Mode cadangan tetap.
   const horizontalPad = mushafLines
     ? width < 480
-      ? spacing.sm
-      : spacing.sm + 4
+      ? spacing.xs + 2
+      : spacing.sm + 2
     : width < 480
       ? spacing.sm + 2
       : spacing.md;
@@ -877,7 +877,7 @@ const styles = StyleSheet.create({
     shadowOpacity: 0,
     shadowRadius: 0,
     elevation: 0,
-    paddingHorizontal: spacing.sm,
+    paddingHorizontal: spacing.xs + 2,
     paddingVertical: spacing.xs,
   },
   pageHeader: {

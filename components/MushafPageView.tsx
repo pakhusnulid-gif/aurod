@@ -250,7 +250,7 @@ export function MushafPageView({
 
   const effectiveLineHeight = Math.round(effectiveFontSize * lineHeightRatio);
   // Satu medali rosette untuk nomor ayat — lebih besar dari glyph ﴿ ﴾ lama.
-  const markerSize = Math.round(effectiveFontSize * 1.15);
+  const markerSize = Math.round(effectiveFontSize * 1.25);
   const wordGap = Math.max(4, Math.round(effectiveFontSize * 0.32));
 
   const handleWordLayout = (key: string, width: number) => {
