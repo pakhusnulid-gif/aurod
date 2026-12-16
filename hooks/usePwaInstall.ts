@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { track } from '@/utils/analytics';
 
 export type PwaPlatform = 'android' | 'ios' | 'desktop';
 
@@ -83,6 +84,7 @@ export function usePwaInstall() {
     };
 
     const handleAppInstalled = () => {
+      track('app_installed');
       window.__deferredPwaPrompt = null;
       setDeferredPrompt(null);
       setJustInstalled(true);
@@ -138,6 +140,7 @@ export function usePwaInstall() {
     const promptObj = deferredPrompt || (typeof window !== 'undefined' ? window.__deferredPwaPrompt : null);
     if (!promptObj) return 'unavailable';
 
+    track('install_click');
     try {
       await promptObj.prompt();
       const choice = await promptObj.userChoice;

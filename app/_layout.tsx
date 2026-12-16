@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Stack } from 'expo-router';
+import { Stack, usePathname } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { Platform, View, Text, Image } from 'react-native';
 import { Asset } from 'expo-asset';
@@ -14,6 +14,7 @@ import { Amiri_700Bold } from '@expo-google-fonts/amiri/700Bold';
 import { ScheherazadeNew_400Regular } from '@expo-google-fonts/scheherazade-new/400Regular';
 import { ScheherazadeNew_700Bold } from '@expo-google-fonts/scheherazade-new/700Bold';
 import * as SplashScreen from 'expo-splash-screen';
+import { track, trackAppOpen } from '@/utils/analytics';
 
 const UTHMANIC_FONT_ASSET = require('@/assets/fonts/UthmanicHafs.ttf');
 const LPMQ_FONT_ASSET = require('@/assets/fonts/LPMQ-IsepMisbah.ttf');
@@ -44,8 +45,31 @@ function ensureHeadTag(selector: string, createTag: () => HTMLElement) {
   return el;
 }
 
+const MENU_BY_PATH: Record<string, string> = {
+  '/': 'beranda',
+  '/quran': 'quran',
+  '/yasin': 'yasin',
+  '/tahlil': 'tahlil',
+  '/tawassul': 'tawassul',
+  '/sholawat-fatih': 'sholawat_fatih',
+  '/aurod': 'aurod',
+};
+
 function RootLayoutContent() {
   const { theme } = useTheme();
+  const pathname = usePathname();
+
+  useEffect(() => {
+    trackAppOpen();
+  }, []);
+
+  useEffect(() => {
+    if (!pathname || pathname.startsWith('/admin')) return;
+    const menu =
+      MENU_BY_PATH[pathname] ??
+      (pathname.startsWith('/quran') ? 'quran' : null);
+    if (menu) track('menu_open', { menu });
+  }, [pathname]);
 
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof window === 'undefined') return;
@@ -71,6 +95,7 @@ function RootLayoutContent() {
         <Stack.Screen name="tawassul" />
         <Stack.Screen name="tahlil" />
         <Stack.Screen name="sholawat-fatih" />
+        <Stack.Screen name="admin" />
         <Stack.Screen name="+not-found" />
       </Stack>
       <StatusBar style={theme === 'dark' ? 'light' : 'dark'} />

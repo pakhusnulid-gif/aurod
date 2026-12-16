@@ -8,6 +8,7 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { track } from '@/utils/analytics';
 import {
   Bookmark,
   BookmarkCheck,
@@ -51,6 +52,10 @@ export default function QuranSurahScreen() {
 
   const surahId = Number(surahParam);
   const meta = SURAH_BY_ID[surahId];
+
+  useEffect(() => {
+    if (meta) track('quran_surah', { menu: 'quran', surah: surahId });
+  }, [surahId, meta]);
   const [ayahs, setAyahs] = useState<QuranAyah[]>([]);
 
   useEffect(() => {

@@ -10,6 +10,7 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { track } from '@/utils/analytics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   Bookmark,
@@ -93,6 +94,20 @@ export default function QuranPageScreen() {
 
   const pageNumber = Number(pageParam);
   const pageMeta = PAGE_BY_NUMBER[pageNumber];
+
+  // Analytics: halaman yang benar-benar dibaca (bukan swipe lewat).
+  useEffect(() => {
+    if (!pageMeta) return;
+    const timer = setTimeout(() => {
+      track('quran_page', {
+        menu: 'quran',
+        page: pageNumber,
+        surah: pageMeta.surahStart,
+        juz: pageMeta.juz[0],
+      });
+    }, 2000);
+    return () => clearTimeout(timer);
+  }, [pageNumber, pageMeta]);
   const [ayahs, setAyahs] = useState<QuranAyah[]>([]);
 
   useEffect(() => {
