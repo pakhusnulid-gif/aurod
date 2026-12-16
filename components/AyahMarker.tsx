@@ -36,9 +36,12 @@ export const AyahMarker: React.FC<AyahMarkerProps> = ({
   const arabicFontFamily = fontFamily ?? getArabicFontFamily(arabicFont, 'bold');
   const arabicStr = toArabicDigits(number);
 
-  // Dynamic font size: ~65% of rosette diameter for single digits, ~60% for 2 digits (60-70% range)
-  const isTwoOrMoreDigits = arabicStr.length >= 2;
-  const numFontSize = Math.round(size * (isTwoOrMoreDigits ? 0.60 : 0.65));
+  // Angka harus terbaca di dalam ornamen seperti NU Online: glyph angka
+  // Arab-Indic di font mushaf kecil di dalam em-nya, jadi ukuran font
+  // angka dibuat mendekati diameter roset.
+  const numFontSize = Math.round(
+    size * (arabicStr.length >= 3 ? 0.72 : arabicStr.length === 2 ? 0.88 : 1.0)
+  );
 
   // High contrast text with more subdued rosette ornament
   const effectiveTextColor = textColor || themeColors.text;

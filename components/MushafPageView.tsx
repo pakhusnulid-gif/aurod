@@ -244,8 +244,8 @@ export function MushafPageView({
 
   const effectiveLineHeight = Math.round(effectiveFontSize * lineHeightRatio);
   // Medali nomor ayat cukup besar agar angkanya terbaca di dalam ornamen,
-  // seperti NU Online (diameter ±1,45× ukuran huruf).
-  const markerSize = Math.round(effectiveFontSize * 1.45);
+  // seperti NU Online (diameter ±1,6× ukuran huruf).
+  const markerSize = Math.round(effectiveFontSize * 1.6);
   const wordGap = Math.max(4, Math.round(effectiveFontSize * 0.3));
   const isCenteredPage = pageNumber === 1 || pageNumber === 2;
   const totalWordCount = useMemo(

@@ -85,13 +85,15 @@ export default function RootLayout() {
 
   // UthmanicHafs lacks Latin 'BESbswy' test glyphs used by FontFaceObserver on web,
   // so register it natively via FontFace API on web while native loads all faces directly.
+  // Di web, Amiri & Scheherazade TIDAK dimuat dari paket expo-google-fonts:
+  // asset-nya tereksport ke dist/assets/node_modules/... dan folder itu
+  // tidak ikut ter-deploy ke hosting (URL-nya mengembalikan HTML aplikasi,
+  // muncul peringatan "Failed to decode downloaded font / OTS parsing
+  // error" dan font-nya tidak pernah termuat). Keduanya didaftarkan lewat
+  // @font-face dari Google Fonts di effect di bawah; native tetap lokal.
   const [fontsLoaded, fontError] = useFonts(
     Platform.OS === 'web'
       ? {
-          'Amiri-Regular': Amiri_400Regular,
-          'Amiri-Bold': Amiri_700Bold,
-          'ScheherazadeNew-Regular': ScheherazadeNew_400Regular,
-          'ScheherazadeNew-Bold': ScheherazadeNew_700Bold,
           'LPMQ-IsepMisbah': LPMQ_FONT_ASSET,
         }
       : {
@@ -117,7 +119,13 @@ export default function RootLayout() {
       el.id = 'aurod-custom-fonts';
       return el;
     });
-    styleEl.textContent = `@font-face{font-family:"UthmanicHafs";src:url("${uri}");font-display:swap;}`;
+    styleEl.textContent = [
+      `@font-face{font-family:"UthmanicHafs";src:url("${uri}");font-display:swap;}`,
+      '@font-face{font-family:"Amiri-Regular";src:url("https://fonts.gstatic.com/s/amiri/v30/J7aRnpd8CGxBHqUp.ttf") format("truetype");font-display:swap;}',
+      '@font-face{font-family:"Amiri-Bold";src:url("https://fonts.gstatic.com/s/amiri/v30/J7acnpd8CGxBHp2VkZY4.ttf") format("truetype");font-display:swap;}',
+      '@font-face{font-family:"ScheherazadeNew-Regular";src:url("https://fonts.gstatic.com/s/scheherazadenew/v21/4UaZrFhTvxVnHDvUkUiHg8jprP4DCwM.ttf") format("truetype");font-display:swap;}',
+      '@font-face{font-family:"ScheherazadeNew-Bold";src:url("https://fonts.gstatic.com/s/scheherazadenew/v21/4UaerFhTvxVnHDvUkUiHg8jprP4DM79DHlY.ttf") format("truetype");font-display:swap;}',
+    ].join('\n');
 
     let cancelled = false;
     if (typeof FontFace !== 'undefined') {
