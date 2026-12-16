@@ -77,6 +77,15 @@ const MENU_LABELS: Record<string, string> = {
   aurod: 'Aurod',
 };
 
+const TABS = [
+  { id: 'ringkasan', label: 'Ringkasan' },
+  { id: 'menu', label: 'Menu' },
+  { id: 'quran', label: "Qur'an" },
+  { id: 'perangkat', label: 'Perangkat' },
+] as const;
+
+type AdminTab = (typeof TABS)[number]['id'];
+
 const RANGES = [
   { label: '7 hari', days: 7 },
   { label: '30 hari', days: 30 },
@@ -106,6 +115,7 @@ export default function AdminScreen() {
   const [session, setSession] = useState<Session | null>(null);
   const [checking, setChecking] = useState(true);
   const [days, setDays] = useState(30);
+  const [tab, setTab] = useState<AdminTab>('ringkasan');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [overview, setOverview] = useState<Overview | null>(null);
@@ -261,7 +271,8 @@ export default function AdminScreen() {
       : 0;
 
   return (
-    <ScrollView style={styles.root} contentContainerStyle={styles.content}>
+    <View style={styles.root}>
+    <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
       <View style={styles.head}>
         <View>
           <Text style={styles.title}>Dashboard Aurod</Text>
@@ -289,6 +300,8 @@ export default function AdminScreen() {
 
       {error ? <Text style={styles.error}>Gagal memuat: {error}</Text> : null}
 
+      {tab === 'ringkasan' ? (
+      <>
       <View style={styles.grid}>
         <Card label="Aplikasi dipasang" value={fmt(overview?.installs)} />
         <Card label="Perangkat unik" value={fmt(overview?.devices)} />
@@ -326,7 +339,12 @@ export default function AdminScreen() {
         )}
       </View>
 
-      <Text style={styles.h2}>Menu paling sering dibuka</Text>
+      </>
+      ) : null}
+
+      {tab === 'menu' ? (
+      <>
+      <Text style={[styles.h2, styles.h2First]}>Menu paling sering dibuka</Text>
       <View style={styles.panel}>
         {menus.length === 0 ? (
           <Text style={styles.empty}>Belum ada data menu.</Text>
@@ -350,7 +368,12 @@ export default function AdminScreen() {
         )}
       </View>
 
-      <Text style={styles.h2}>Qur'an teratas</Text>
+      </>
+      ) : null}
+
+      {tab === 'quran' ? (
+      <>
+      <Text style={[styles.h2, styles.h2First]}>Qur'an teratas</Text>
       <View style={styles.panel}>
         {(quranTop?.top_surahs ?? []).slice(0, 5).map((s) => (
           <ListRow
@@ -371,7 +394,12 @@ export default function AdminScreen() {
         ) : null}
       </View>
 
-      <Text style={styles.h2}>Jam ramai & perangkat</Text>
+      </>
+      ) : null}
+
+      {tab === 'perangkat' ? (
+      <>
+      <Text style={[styles.h2, styles.h2First]}>Jam ramai & perangkat</Text>
       <View style={styles.panel}>
         <ListRow
           left="Paling ramai"
@@ -398,7 +426,25 @@ export default function AdminScreen() {
         perkiraan pertama dibuka sebagai aplikasi terpasang. Data pengguna
         anonim per perangkat.
       </Text>
+      </>
+      ) : null}
     </ScrollView>
+    <View style={styles.tabBarWrap}>
+      <View style={styles.tabBar}>
+        {TABS.map((t) => (
+          <Pressable
+            key={t.id}
+            onPress={() => setTab(t.id)}
+            style={[styles.tabBtn, tab === t.id && styles.tabBtnOn]}
+          >
+            <Text style={[styles.tabText, tab === t.id && styles.tabTextOn]}>
+              {t.label}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
+    </View>
+    </View>
   );
 }
 
@@ -422,7 +468,8 @@ function ListRow({ left, right }: { left: string; right: string }) {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: '#0b1220' },
-  content: { padding: 18, paddingBottom: 36, maxWidth: 640, width: '100%', alignSelf: 'center' },
+  scroll: { flex: 1 },
+  content: { padding: 18, paddingBottom: 24, maxWidth: 640, width: '100%', alignSelf: 'center' },
   center: {
     flex: 1,
     backgroundColor: '#0b1220',
@@ -486,7 +533,7 @@ const styles = StyleSheet.create({
   empty: { color: '#7d90ab', fontSize: 13 },
   bars: { flexDirection: 'row', alignItems: 'flex-end', gap: 5, minHeight: 118 },
   barCol: { flex: 1, alignItems: 'center', justifyContent: 'flex-end' },
-  bar: { width: '100%', backgroundColor: '#c5a880', borderTopLeftRadius: 5, borderTopRightRadius: 5 },
+  bar: { width: '100%', maxWidth: 34, backgroundColor: '#c5a880', borderTopLeftRadius: 5, borderTopRightRadius: 5 },
   barDay: { color: '#7d90ab', fontSize: 10, marginTop: 5 },
   menuRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginVertical: 7 },
   menuName: { color: '#eef2f7', width: 104, fontSize: 14 },
@@ -503,4 +550,27 @@ const styles = StyleSheet.create({
   listLeft: { color: '#eef2f7', fontSize: 14, fontWeight: '600' },
   listRight: { color: '#c8d4e6', fontSize: 14 },
   note: { color: '#7d90ab', fontSize: 11.5, lineHeight: 17, marginTop: 16 },
+  h2First: { marginTop: 2 },
+  tabBarWrap: {
+    paddingHorizontal: 14,
+    paddingTop: 8,
+    paddingBottom: 14,
+    backgroundColor: '#0b1220',
+  },
+  tabBar: {
+    flexDirection: 'row',
+    gap: 4,
+    backgroundColor: '#101b2e',
+    borderWidth: 1,
+    borderColor: '#223350',
+    borderRadius: 18,
+    padding: 6,
+    maxWidth: 612,
+    width: '100%',
+    alignSelf: 'center',
+  },
+  tabBtn: { flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: 13 },
+  tabBtnOn: { backgroundColor: '#c5a880' },
+  tabText: { color: '#93a4bb', fontSize: 12.5, fontWeight: '600' },
+  tabTextOn: { color: '#14100a', fontWeight: '700' },
 });
