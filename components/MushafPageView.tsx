@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { View, Text, StyleSheet, useWindowDimensions } from 'react-native';
+import { View, Text, Pressable, StyleSheet, useWindowDimensions } from 'react-native';
 import type { MushafLine, MushafWord } from '@/constants/quran';
 import { getSurahArabicName } from '@/utils/quranHelpers';
 import { AyahMarker } from '@/components/AyahMarker';
@@ -418,38 +418,43 @@ export function MushafPageView({
               ]}
             >
               {words.map((word, wordIndex) => (
-                <Text
+                <Pressable
                   key={`w-${index}-${wordIndex}`}
                   onPressIn={() => startWordLongPress(word.s, word.a)}
                   onPressOut={clearWordLongPress}
                   onLongPress={() => onSelectAyah(word.s, word.a)}
+                  delayLongPress={450}
                   onLayout={(e) =>
                     handleWordLayout(`${index}-${wordIndex}`, e.nativeEvent.layout.width)
                   }
-                  selectable={false}
-                  numberOfLines={1}
-                  style={[
-                    styles.word,
-                    {
-                      color: textColor,
-                      fontFamily,
-                      fontSize: effectiveFontSize,
-                      lineHeight: effectiveLineHeight,
-                    },
-                    isBookmarked(word.s, word.a) && { backgroundColor: highlightColor },
-                  ]}
+                  style={styles.wordPressable}
                 >
-                  {stretchedTexts[wordIndex]}
-                  {word.e === 1 ? (
-                    <AyahMarker
-                      number={word.a}
-                      size={markerSize}
-                      color={accentColor}
-                      textColor={textColor}
-                      fontFamily={fontFamilyBold}
-                    />
-                  ) : null}
-                </Text>
+                  <Text
+                    selectable={false}
+                    numberOfLines={1}
+                    style={[
+                      styles.word,
+                      {
+                        color: textColor,
+                        fontFamily,
+                        fontSize: effectiveFontSize,
+                        lineHeight: effectiveLineHeight,
+                      },
+                      isBookmarked(word.s, word.a) && { backgroundColor: highlightColor },
+                    ]}
+                  >
+                    {stretchedTexts[wordIndex]}
+                    {word.e === 1 ? (
+                      <AyahMarker
+                        number={word.a}
+                        size={markerSize}
+                        color={accentColor}
+                        textColor={textColor}
+                        fontFamily={fontFamilyBold}
+                      />
+                    ) : null}
+                  </Text>
+                </Pressable>
               ))}
             </View>
           </View>
@@ -471,6 +476,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row-reverse',
     alignItems: 'center',
     width: '100%',
+  },
+  wordPressable: {
+    flexShrink: 0,
   },
   word: {
     writingDirection: 'rtl',
