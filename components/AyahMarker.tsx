@@ -16,6 +16,8 @@ interface AyahMarkerProps {
   /** Font angka medali; default mengikuti pilihan font Arab pengguna.
    *  Mode Per Halaman mengisinya dengan font mushaf terkunci. */
   fontFamily?: string;
+  /** false = angka polos tanpa lingkaran ornamen roset emas. */
+  ornament?: boolean;
 }
 
 // 12-lobed Quranic rosette path for 32x32 viewBox
@@ -30,6 +32,7 @@ export const AyahMarker: React.FC<AyahMarkerProps> = ({
   opacity,
   style,
   fontFamily,
+  ornament = true,
 }) => {
   const { theme, arabicFont } = useTheme();
   const themeColors = colors[theme];
@@ -40,7 +43,9 @@ export const AyahMarker: React.FC<AyahMarkerProps> = ({
   // Arab-Indic di font mushaf kecil di dalam em-nya, jadi ukuran font
   // angka dibuat mendekati diameter roset.
   const numFontSize = Math.round(
-    size * (arabicStr.length >= 3 ? 0.72 : arabicStr.length === 2 ? 0.88 : 1.0)
+    ornament
+      ? size * (arabicStr.length >= 3 ? 0.72 : arabicStr.length === 2 ? 0.88 : 1.0)
+      : size * 0.62
   );
 
   // High contrast text with more subdued rosette ornament
@@ -51,15 +56,15 @@ export const AyahMarker: React.FC<AyahMarkerProps> = ({
     <View
       style={[
         styles.container,
-        {
-          width: size,
-          height: size,
-        },
+        ornament
+          ? { width: size, height: size }
+          : { height: size, paddingHorizontal: 3 },
         style,
       ]}
       accessibilityLabel={`Ayat ${number}`}
     >
-      <Svg width={size} height={size} viewBox="0 0 32 32" style={StyleSheet.absoluteFill}>
+      {ornament ? (
+        <Svg width={size} height={size} viewBox="0 0 32 32" style={StyleSheet.absoluteFill}>
         {/* Single 12-lobed Quranic rosette with open, roomy center (inner ring removed) */}
         <Path
           d={ROSETTE_PATH}
@@ -67,8 +72,9 @@ export const AyahMarker: React.FC<AyahMarkerProps> = ({
           strokeWidth="1.15"
           fill="none"
           opacity={rosetteOpacity}
-        />
-      </Svg>
+          />
+        </Svg>
+      ) : null}
 
       <View style={styles.numberWrapper} pointerEvents="none">
         <Text

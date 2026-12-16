@@ -493,8 +493,9 @@ export function MushafPageView({
                         number={word.a}
                         size={markerSize}
                         color={accentColor}
-                        textColor={textColor}
-                        fontFamily={fontFamilyBold}
+                        textColor={accentColor}
+                        fontFamily="Amiri-Bold"
+                        ornament={false}
                       />
                     ) : null}
                   </Text>
