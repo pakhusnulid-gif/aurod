@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, useWindowDimensions } from 'react-native';
 import type { MushafLine, MushafWord } from '@/constants/quran';
 import { getSurahArabicName } from '@/utils/quranHelpers';
 import { AyahMarker } from '@/components/AyahMarker';
-import { MUSHAF_JUZ_DENOMINATORS } from '@/constants/quran/mushafDenominators';
+import { MUSHAF_GLOBAL_DENOMINATORS } from '@/constants/quran/mushafDenominators';
 
 const BISMILLAH = 'بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيْمِ';
 const DIACRITICS_RE = /[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g;
@@ -41,7 +41,8 @@ interface KashidaPoint {
  * Titik kashida dari data: posisi tatweel yang SUDAH tertanam dalam teks
  * kata (dipindahkan dari teks uthmani Quran.com saat build data — posisi
  * persis seperti mushaf cetak). Renderer tidak menebak titik baru; ia hanya
- * memperpanjang (mengulang) tatweel yang sudah ada di titik-titik ini.
+ * memperpanjang (mengulang) tatweel yang sudah ada di titik-titik ini,
+ * itu pun dibatasi ketat di bawah.
  */
 function kashidaPointsInWord(text: string, wordIndex: number): KashidaPoint[] {
   const clusters = toClusters(text);
@@ -64,24 +65,77 @@ function applyKashida(text: string, counts: Map<number, number>): string {
     .join('');
 }
 
-/** Estimasi lebar relatif satu baris mushaf dalam satuan huruf dasar. */
-function estimateLineUnits(words: MushafWord[]): number {
-  let units = Math.max(0, words.length - 1) * 0.55;
+/**
+ * Estimasi lebar alami baris sebelum pengukuran nyata selesai, hanya untuk
+ * skala horizontal sementara agar render pertama tidak overflow.
+ * Faktor 0,45 em per huruf dasar terkalibrasi dari lebar shaped mushaf.
+ */
+function estimateLineWidth(words: MushafWord[], fontSize: number, wordGap: number): number {
+  let units = 0;
   for (const w of words) {
-    const base = w.t.replace(DIACRITICS_RE, '');
-    units += base.length;
-    // Medali nomor ayat (AyahMarker) satu ornamen utuh, lebih lebar dari glyph lama.
-    if (w.e === 1) units += 3.2;
+    units += w.t.replace(DIACRITICS_RE, '').length;
+    if (w.e === 1) units += 2.4; // medali nomor ayat
   }
-  return units;
+  return units * 0.45 * fontSize + Math.max(0, words.length - 1) * wordGap;
+}
+
+type MushafSlot =
+  | { kind: 'text'; words: MushafWord[] }
+  | { kind: 'band'; surah: number }
+  | { kind: 'bismillah' }
+  | { kind: 'blank' };
+
+/**
+ * Data mushaf selalu tepat 15 slot per halaman; slot kosong adalah tempat
+ * band nama surah dan/atau bismillah dalam grid cetak. Polanya terverifikasi
+ * di seluruh 604 halaman:
+ * - 2 slot kosong sebelum ayat 1        → band, lalu bismillah
+ * - 1 slot kosong di awal halaman       → bismillah (band-nya slot terakhir
+ *   halaman sebelumnya), kecuali Al-Fatihah & At-Taubah → band
+ * - 1 slot kosong di akhir halaman      → band surah berikutnya
+ * - run kosong panjang (hal. 1–2)       → slot kosong, tinggi tetap dijaga
+ * Slot tidak pernah dibuang: tinggi blok selalu 15 × line-height.
+ */
+function buildSlots(lines: MushafLine[]): MushafSlot[] {
+  const slots: MushafSlot[] = lines.map((words) =>
+    words.length ? { kind: 'text', words } : { kind: 'blank' }
+  );
+  let i = 0;
+  while (i < lines.length) {
+    if (lines[i].length) {
+      i += 1;
+      continue;
+    }
+    let end = i;
+    while (end < lines.length && !lines[end].length) end += 1;
+    const runLength = end - i;
+    const next = end < lines.length ? lines[end] : undefined;
+    if (next && next[0].a === 1) {
+      const surah = next[0].s;
+      if (runLength >= 2) {
+        slots[i] = { kind: 'band', surah };
+        slots[i + 1] = { kind: 'bismillah' };
+      } else if (surah === 1 || surah === 9) {
+        slots[i] = { kind: 'band', surah };
+      } else {
+        slots[i] = { kind: 'bismillah' };
+      }
+    } else if (end === lines.length && runLength === 1) {
+      const lastLine = [...lines].reverse().find((line) => line.length);
+      const lastWord = lastLine?.[lastLine.length - 1];
+      if (lastWord && lastWord.s < 114) {
+        slots[i] = { kind: 'band', surah: lastWord.s + 1 };
+      }
+    }
+    i = end;
+  }
+  return slots;
 }
 
 interface MushafPageViewProps {
-  /** Nomor halaman (untuk perlakuan khusus halaman 1 & 2 yang rata tengah). */
+  /** Nomor halaman (halaman 1 & 2 rata tengah seperti mushaf cetak). */
   pageNumber?: number;
-  /** Nomor juz halaman ini — ukuran huruf seragam per-juz dari denominator. */
-  juz?: number;
-  /** Baris-baris halaman (indeks 0 = baris pertama). */
+  /** 15 slot baris halaman (indeks 0 = baris pertama). */
   lines: MushafLine[];
   /** Nomor ayat yang ditandai pembaca. */
   isBookmarked: (surah: number, ayah: number) => boolean;
@@ -90,7 +144,8 @@ interface MushafPageViewProps {
   fontSize: number;
   lineHeight: number;
   /** Tinggi area baca yang tersedia (layar − Navbar − toolbar − padding).
-   *  Bila diberikan, ukuran huruf diperkecil agar satu halaman muat satu layar. */
+   *  Hanya membatasi ukuran huruf global di layar pendek; sama untuk
+   *  semua halaman, jadi tidak membuat huruf berubah antarhalaman. */
   availableHeight?: number;
   fontFamily: string;
   fontFamilyBold: string;
@@ -102,13 +157,17 @@ interface MushafPageViewProps {
 }
 
 /**
- * Lembar mushaf dengan pemenggalan baris tetap mengikuti mushaf cetak.
- * Tiap baris dirender sebagai satu baris horizontal RTL rata penuh kanan-kiri,
- * dengan ukuran huruf menyesuaikan lebar layar agar tidak pernah terlipat menjadi 2 baris.
+ * Lembar mushaf 15 baris dengan ukuran huruf TERKUNCI: satu ukuran untuk
+ * semua halaman pada lebar/tinggi layar yang sama, seperti NU Online.
+ * Yang menyesuaikan diri adalah barisnya, bukan hurufnya:
+ * - baris lebih padat dari lebar layar dimampatkan horizontal (scaleX)
+ *   secukupnya, tanpa mengubah tinggi baris;
+ * - baris jauh lebih pendek (akhir surah, Juz 30) dirata-tengah dengan
+ *   jarak alami, bukan diregangkan paksa;
+ * - baris normal dijustifikasi dengan kashida terbatas + celah antar-kata.
  */
 export function MushafPageView({
   pageNumber,
-  juz,
   lines,
   isBookmarked,
   onSelectAyah,
@@ -126,161 +185,71 @@ export function MushafPageView({
   const { width: windowWidth } = useWindowDimensions();
   const [measuredWidth, setMeasuredWidth] = useState<number>(0);
 
-  const availableWidth = measuredWidth > 0 ? measuredWidth : Math.max(260, windowWidth - 32);
+  // AppShell membatasi lebar 680; padding konten+frame ≈24dp. Nilai awal ini
+  // hanya sampai onLayout root memberi lebar persis.
+  const availableWidth =
+    measuredWidth > 0 ? measuredWidth : Math.max(260, Math.min(windowWidth, 680) - 24);
 
-  const maxUnits = useMemo(() => {
-    let max = 0;
-    for (const line of lines) {
-      if (!line.length) continue;
-      const u = estimateLineUnits(line);
-      if (u > max) max = u;
+  const slots = useMemo(() => buildSlots(lines), [lines]);
+  const lineHeightRatio = fontSize > 0 ? lineHeight / fontSize : 2.0;
+
+  // Ukuran huruf global: fungsi lebar & tinggi layar saja. Sengaja TIDAK
+  // membaca isi halaman/juz — itulah yang dulu membuat huruf naik-turun
+  // sampai ±25% antarhalaman.
+  const effectiveFontSize = useMemo(() => {
+    // fontFamily bisa berupa stack fallback web; yang menentukan metrik
+    // adalah keluarga pertama, bukan nama fallback di belakangnya.
+    const primaryFamily = fontFamily.split(',')[0];
+    const denominator = primaryFamily.includes('UthmanicHafs')
+      ? MUSHAF_GLOBAL_DENOMINATORS.uthmanic
+      : primaryFamily.includes('Scheherazade')
+        ? MUSHAF_GLOBAL_DENOMINATORS.scheherazade
+        : primaryFamily.includes('Amiri')
+          ? MUSHAF_GLOBAL_DENOMINATORS.amiri
+          : MUSHAF_GLOBAL_DENOMINATORS.lpmq;
+    let fit = availableWidth / denominator;
+    if (availableHeight && availableHeight > 0) {
+      fit = Math.min(fit, availableHeight / (15 * lineHeightRatio));
     }
-    return max;
-  }, [lines]);
+    return Math.max(12, Math.floor(fit));
+  }, [availableWidth, availableHeight, fontFamily, lineHeightRatio]);
 
-  // Hitung baris riil di layar: isi + band surah + bismillah (masing‑masing 1 baris).
-  const rowStats = useMemo(() => {
-    let rows = 0;
-    let bands = 0;
-    let bismillahs = 0;
-    for (const line of lines) {
-      if (!line.length) continue;
-      rows += 1;
-      const first = line[0];
-      if (first.a === 1) {
-        bands += 1;
-        if (first.s !== 1 && first.s !== 9) bismillahs += 1;
-      }
-    }
-    return { rows, bands, bismillahs };
-  }, [lines]);
-
-  // caller's line-height ratio (relative to requested fontSize) scaled to effective size
-  const lineHeightRatio = fontSize > 0 ? lineHeight / fontSize : 1.78;
-
-  // Ukuran huruf awal dari estimasi (faktor 0,45 sengaja pesimistis agar
-  // render pertama tidak pernah overflow), lalu dikoreksi oleh pengukuran
-  // lebar kata asli di bawah — seperti NU Online yang selalu pas layar.
-  const { baseFontSize, heightFitFont } = useMemo(() => {
-    if (maxUnits <= 0) return { baseFontSize: fontSize, heightFitFont: null as number | null };
-    const widthFit = Math.floor(availableWidth / (maxUnits * 0.45));
-    const autoFit = Boolean(availableHeight && availableHeight > 0);
-    let fit = autoFit ? widthFit : Math.min(fontSize, widthFit);
-    let heightFit: number | null = null;
-    if (autoFit && rowStats.rows > 0) {
-      // Band surah ≈ 1,1× ukuran huruf + margin tetap 18dp; bismillah margin 4dp.
-      const fixed = rowStats.bands * 18 + rowStats.bismillahs * 4 + 6;
-      const units = rowStats.rows * lineHeightRatio + rowStats.bands * 1.1;
-      heightFit = Math.floor((availableHeight! - fixed) / units);
-      fit = Math.min(fit, heightFit);
-    }
-    return { baseFontSize: Math.max(12, fit), heightFitFont: heightFit };
-  }, [availableWidth, availableHeight, fontSize, maxUnits, rowStats, lineHeightRatio]);
-
+  const effectiveLineHeight = Math.round(effectiveFontSize * lineHeightRatio);
+  const markerSize = Math.round(effectiveFontSize * 1.02);
+  const wordGap = Math.max(4, Math.round(effectiveFontSize * 0.3));
   const isCenteredPage = pageNumber === 1 || pageNumber === 2;
-  const lastNonEmptyLineIndex = useMemo(() => {
-    let last = -1;
-    lines.forEach((line, i) => {
-      if (line.length) last = i;
-    });
-    return last;
-  }, [lines]);
   const totalWordCount = useMemo(
     () => lines.reduce((sum, line) => sum + line.length, 0),
     [lines]
   );
 
-  // --- Koreksi pas-lebar dari pengukuran nyata ---
-  // Semua kata diukur sekali pada baseFontSize; baris terpadat menentukan
-  // faktor skala agar tepat selebar layar. Hasilnya disimpan, pengukuran
-  // berikutnya (setelah font berubah) diabaikan supaya tidak berputar.
-  const [fitInfo, setFitInfo] = useState<{
-    baseFont: number;
-    lineSums: number[];
-  } | null>(null);
+  // --- Pengukuran lebar alami baris (sekali per halaman/lebar/font) ---
+  // Dipakai hanya untuk skala horizontal baris padat dan anggaran kashida;
+  // tidak pernah mengubah ukuran huruf. Diukur dari kata TANPA kashida
+  // tambahan, lalu dikunci agar render berikutnya tidak berputar.
+  const [measuredLineWidths, setMeasuredLineWidths] = useState<number[] | null>(null);
   const wordWidthsRef = useRef<Map<string, number>>(new Map());
-  const fitAppliedRef = useRef(false);
+  const measureDoneRef = useRef(false);
 
   useEffect(() => {
     wordWidthsRef.current.clear();
-    fitAppliedRef.current = false;
-    setFitInfo(null);
-  }, [lines, availableWidth]);
-
-  // Ukuran huruf SERAGAM per-Juz dari denominator shaped-width (tabel di
-  // constants/quran/mushafDenominators.ts): semua halaman dalam satu juz
-  // memakai font size yang sama pada lebar layar yang sama — tidak lagi
-  // berubah-ubah tiap halaman seperti fit per-halaman sebelumnya.
-  // Pengukuran kata di bawah kini hanya dipakai untuk sisa ruang kashida.
-  const juzDenominator = useMemo(() => {
-    if (!juz) return undefined;
-    const byFont = MUSHAF_JUZ_DENOMINATORS[juz];
-    if (!byFont) return undefined;
-    if (fontFamily.includes('UthmanicHafs')) return byFont.uthmanic;
-    if (fontFamily.includes('LPMQ')) return byFont.lpmq;
-    if (fontFamily.includes('Scheherazade')) return byFont.scheherazade;
-    if (fontFamily.includes('Amiri')) return byFont.amiri;
-    return undefined;
-  }, [juz, fontFamily]);
-
-  const effectiveFontSize = useMemo(() => {
-    if (juzDenominator) {
-      let fit = Math.floor((availableWidth * 0.94) / juzDenominator);
-      if (heightFitFont != null) fit = Math.min(fit, heightFitFont);
-      else if (!availableHeight) fit = Math.min(fit, fontSize);
-      // Denominator adalah persentil-90 per-Juz: halaman yang baris
-      // terpadatnya melebihi itu dikecilkan khusus halaman itu (dari
-      // pengukuran nyata) agar tidak overflow — halaman lain tetap seragam.
-      if (fitInfo?.lineSums?.length) {
-        const densest = Math.max(...fitInfo.lineSums);
-        const pageFit = Math.floor(
-          fitInfo.baseFont * (availableWidth / Math.max(1, densest))
-        );
-        fit = Math.min(fit, pageFit);
-      }
-      return Math.max(12, fit);
-    }
-    if (!fitInfo) return baseFontSize;
-    const scale = fitInfo.lineSums.length
-      ? availableWidth / Math.max(1, Math.max(...fitInfo.lineSums))
-      : 1;
-    const scaled = Math.round(fitInfo.baseFont * scale);
-    const capped =
-      heightFitFont != null ? Math.min(scaled, heightFitFont) : scaled;
-    return Math.max(12, capped);
-  }, [
-    juzDenominator,
-    fitInfo,
-    baseFontSize,
-    availableWidth,
-    heightFitFont,
-    availableHeight,
-    fontSize,
-  ]);
-
-  const effectiveLineHeight = Math.round(effectiveFontSize * lineHeightRatio);
-  // Satu medali rosette untuk nomor ayat — lebih besar dari glyph ﴿ ﴾ lama.
-  const markerSize = Math.round(effectiveFontSize * 1.25);
-  const wordGap = Math.max(4, Math.round(effectiveFontSize * 0.32));
+    measureDoneRef.current = false;
+    setMeasuredLineWidths(null);
+  }, [lines, availableWidth, effectiveFontSize, fontFamily]);
 
   const handleWordLayout = (key: string, width: number) => {
-    if (fitAppliedRef.current || totalWordCount === 0) return;
+    if (measureDoneRef.current || totalWordCount === 0) return;
     wordWidthsRef.current.set(key, width);
     if (wordWidthsRef.current.size < totalWordCount) return;
-    fitAppliedRef.current = true;
-    const baseWordGap = Math.max(4, Math.round(baseFontSize * 0.32));
-    const lineSums = lines.map((words, li) => {
-      const sumWords = words.reduce(
-        (s, _w, wi) => s + (wordWidthsRef.current.get(`${li}-${wi}`) ?? 0),
-        0
-      );
-      // Baris rata-tengah memakai gap tetap antar-kata; baris penuh memakai
-      // space-between sehingga lebar alaminya cukup jumlah lebar kata.
-      return isCenteredPage && words.length > 1
-        ? sumWords + baseWordGap * (words.length - 1)
-        : sumWords;
-    });
-    setFitInfo({ baseFont: effectiveFontSize, lineSums });
+    measureDoneRef.current = true;
+    setMeasuredLineWidths(
+      lines.map((words, li) =>
+        words.length
+          ? words.reduce((s, _w, wi) => s + (wordWidthsRef.current.get(`${li}-${wi}`) ?? 0), 0) +
+            wordGap * (words.length - 1)
+          : 0
+      )
+    );
   };
 
   // Long-press manual via timer onPressIn: onLongPress bawaan tidak andal di
@@ -310,7 +279,7 @@ export function MushafPageView({
 
   return (
     <View
-      style={styles.root}
+      style={[styles.root, { height: effectiveLineHeight * lines.length }]}
       onLayout={(e) => {
         const w = e.nativeEvent.layout.width;
         if (w > 0 && Math.abs(w - measuredWidth) > 1) {
@@ -318,88 +287,22 @@ export function MushafPageView({
         }
       }}
     >
-      {lines.map((words, index) => {
-        if (!words.length) return null;
-
-        const first = words[0];
-        const startsSurah = first.a === 1;
-        const showBismillah = startsSurah && first.s !== 1 && first.s !== 9;
-        // Hanya baris TERAKHIR halaman yang boleh pendek alami (rata kanan
-        // tanpa peregangan) seperti mushaf cetak. Baris pendek di tengah
-        // halaman (akhir ayat, awal halaman, dsb.) tetap dijustifikasi penuh
-        // dengan kashida — bukan dibiarkan menggantung menjorok.
-        const lineUnits = estimateLineUnits(words);
-        const isShortTrailing =
-          index === lastNonEmptyLineIndex && lineUnits < maxUnits * 0.7;
-
-        // Justifikasi ala mushaf cetak: rentangkan huruf (kashida/tatweel ـ)
-        // di dalam kata — terutama kaf — untuk mengisi sisa lebar baris,
-        // bukan hanya merenggangkan antar-kata. Sisa kecil tetap ditangani
-        // space-between. Faktor keamanan 0,7 + batas 35% lebar (maks +4 per titik) agar tidak
-        // pernah overflow (lebar alami kini dari pengukuran nyata).
-        let stretchedTexts = words.map((w) => w.t);
-        if (!isCenteredPage && !isShortTrailing && maxUnits > 0) {
-          // Lebar alami dari pengukuran nyata (diskalakan ke font efektif)
-          // bila tersedia; sebelum pengukuran selesai pakai estimasi unit.
-          const measuredSum = fitInfo?.lineSums[index];
-          const naturalWidth =
-            measuredSum != null && fitInfo
-              ? measuredSum * (effectiveFontSize / fitInfo.baseFont)
-              : lineUnits * 0.45 * effectiveFontSize;
-          const slackPx = Math.max(0, availableWidth - naturalWidth);
-          // Lebar efektif satu tatweel dalam font mushaf mendekati 1em —
-          // asumsi lama 0,5em membuat perpanjangan 2x lipat terlalu banyak.
-          const tatweelWidthPx = effectiveFontSize * 0.85;
-          let budget = Math.floor((slackPx * 0.7) / tatweelWidthPx);
-          budget = Math.min(
-            budget,
-            Math.floor((availableWidth * 0.35) / tatweelWidthPx)
-          );
-          if (budget > 0) {
-            const points: KashidaPoint[] = [];
-            words.forEach((w, wi) => {
-              points.push(...kashidaPointsInWord(w.t, wi));
-            });
-            if (points.length > 0) {
-              const countsByWord = new Map<number, Map<number, number>>();
-              const addCount = (p: KashidaPoint) => {
-                let byCluster = countsByWord.get(p.wordIndex);
-                if (!byCluster) {
-                  byCluster = new Map();
-                  countsByWord.set(p.wordIndex, byCluster);
-                }
-                byCluster.set(
-                  p.clusterIndex,
-                  (byCluster.get(p.clusterIndex) ?? 0) + 1
-                );
-              };
-              const distribute = (pts: KashidaPoint[]) => {
-                for (let pass = 0; pass < 4 && budget > 0; pass += 1) {
-                  for (const p of pts) {
-                    if (budget <= 0) break;
-                    addCount(p);
-                    budget -= 1;
-                  }
-                }
-              };
-              // Kaf dulu (paling lazim dipanjangkan di mushaf), lalu huruf lain.
-              distribute(points.filter((p) => p.isKaf));
-              distribute(points.filter((p) => !p.isKaf));
-              stretchedTexts = words.map(
-                (w, wi) =>
-                  applyKashida(w.t, countsByWord.get(wi) ?? new Map())
-              );
-            }
-          }
+      {slots.map((slot, index) => {
+        if (slot.kind === 'blank') {
+          return <View key={`slot-${index}`} style={{ height: effectiveLineHeight }} />;
         }
 
-        return (
-          <React.Fragment key={`line-${index}-${first.s}-${first.a}`}>
-            {startsSurah && (
+        if (slot.kind === 'band') {
+          return (
+            <View key={`slot-${index}`} style={[styles.slot, { height: effectiveLineHeight }]}>
               <View
                 style={[
                   styles.surahBand,
-                  { borderColor: accentColor, backgroundColor: bandBg },
+                  {
+                    borderColor: accentColor,
+                    backgroundColor: bandBg,
+                    height: Math.round(effectiveLineHeight * 0.8),
+                  },
                 ]}
               >
                 <Text
@@ -408,17 +311,20 @@ export function MushafPageView({
                     {
                       color: primaryColor,
                       fontFamily: fontFamilyBold,
-                      fontSize: Math.max(12, Math.round(effectiveFontSize * 0.68)),
-                      lineHeight: Math.round(Math.max(12, effectiveFontSize * 0.68) * 1.55),
+                      fontSize: Math.max(12, Math.round(effectiveFontSize * 0.72)),
                     },
                   ]}
                 >
-                  {`سُورَةُ ${getSurahArabicName(first.s)}`}
+                  {`سُورَةُ ${getSurahArabicName(slot.surah)}`}
                 </Text>
               </View>
-            )}
+            </View>
+          );
+        }
 
-            {showBismillah && (
+        if (slot.kind === 'bismillah') {
+          return (
+            <View key={`slot-${index}`} style={[styles.slot, { height: effectiveLineHeight }]}>
               <Text
                 selectable={false}
                 style={[
@@ -433,16 +339,82 @@ export function MushafPageView({
               >
                 {BISMILLAH}
               </Text>
-            )}
+            </View>
+          );
+        }
 
+        const words = slot.words;
+        const measured = measuredLineWidths?.[index];
+        const naturalWidth = measured ?? estimateLineWidth(words, effectiveFontSize, wordGap);
+        // Baris jauh lebih pendek dari lebar layar (akhir surah, halaman
+        // 604, dsb.) rata tengah alami — bukan diregangkan memenuhi lebar.
+        const isShortLine = naturalWidth < availableWidth * 0.66;
+        const centered = isCenteredPage || isShortLine;
+        // Baris lebih padat dari lebar layar: mampatkan horizontal saja.
+        // Tinggi baris dan ukuran huruf nominal tidak berubah.
+        const scaleX =
+          naturalWidth > availableWidth ? availableWidth / naturalWidth : 1;
+
+        // Kashida terbatas: hanya setelah pengukuran nyata, hanya baris
+        // justifikasi normal, maks ~10% lebar layar dan maks 2 per titik.
+        // Sisa ruang ditangani celah antar-kata (space-between).
+        let stretchedTexts = words.map((w) => w.t);
+        if (measured != null && !centered && scaleX === 1) {
+          const slackPx = Math.max(0, availableWidth - measured);
+          let budget = Math.floor(
+            Math.min(slackPx * 0.45, availableWidth * 0.1) / (effectiveFontSize * 0.9)
+          );
+          if (budget > 0) {
+            const points: KashidaPoint[] = [];
+            words.forEach((w, wi) => {
+              points.push(...kashidaPointsInWord(w.t, wi));
+            });
+            if (points.length > 0) {
+              const countsByWord = new Map<number, Map<number, number>>();
+              const addCount = (p: KashidaPoint) => {
+                let byCluster = countsByWord.get(p.wordIndex);
+                if (!byCluster) {
+                  byCluster = new Map();
+                  countsByWord.set(p.wordIndex, byCluster);
+                }
+                byCluster.set(p.clusterIndex, (byCluster.get(p.clusterIndex) ?? 0) + 1);
+              };
+              const distribute = (pts: KashidaPoint[]) => {
+                for (let pass = 0; pass < 2 && budget > 0; pass += 1) {
+                  for (const p of pts) {
+                    if (budget <= 0) break;
+                    addCount(p);
+                    budget -= 1;
+                  }
+                }
+              };
+              distribute(points.filter((p) => p.isKaf));
+              distribute(points.filter((p) => !p.isKaf));
+              stretchedTexts = words.map((w, wi) =>
+                applyKashida(w.t, countsByWord.get(wi) ?? new Map())
+              );
+            }
+          }
+        }
+
+        return (
+          <View key={`slot-${index}`} style={[styles.slot, { height: effectiveLineHeight }]}>
             <View
               style={[
                 styles.lineRow,
-                isCenteredPage
-                  ? { justifyContent: 'center', gap: wordGap }
-                  : isShortTrailing
-                  ? { justifyContent: 'flex-start', gap: wordGap }
-                  : styles.lineRowJustified,
+                {
+                  height: effectiveLineHeight,
+                  gap: wordGap,
+                  justifyContent: centered
+                    ? 'center'
+                    : scaleX < 1
+                      ? 'flex-start'
+                      : 'space-between',
+                  transform: scaleX < 1 ? [{ scaleX }] : undefined,
+                  // Jangkar di tepi kanan (awal baris Arab) agar hasil
+                  // pemampatan tetap rata kanan-kiri.
+                  transformOrigin: 'right center',
+                },
               ]}
             >
               {words.map((word, wordIndex) => (
@@ -452,10 +424,7 @@ export function MushafPageView({
                   onPressOut={clearWordLongPress}
                   onLongPress={() => onSelectAyah(word.s, word.a)}
                   onLayout={(e) =>
-                    handleWordLayout(
-                      `${index}-${wordIndex}`,
-                      e.nativeEvent.layout.width
-                    )
+                    handleWordLayout(`${index}-${wordIndex}`, e.nativeEvent.layout.width)
                   }
                   selectable={false}
                   numberOfLines={1}
@@ -472,20 +441,18 @@ export function MushafPageView({
                 >
                   {stretchedTexts[wordIndex]}
                   {word.e === 1 ? (
-                    <>
-                      {'  '}
-                      <AyahMarker
-                        number={word.a}
-                        size={markerSize}
-                        color={accentColor}
-                        textColor={textColor}
-                      />
-                    </>
+                    <AyahMarker
+                      number={word.a}
+                      size={markerSize}
+                      color={accentColor}
+                      textColor={textColor}
+                      fontFamily={fontFamilyBold}
+                    />
                   ) : null}
                 </Text>
               ))}
             </View>
-          </React.Fragment>
+          </View>
         );
       })}
     </View>
@@ -495,16 +462,15 @@ export function MushafPageView({
 const styles = StyleSheet.create({
   root: {
     width: '100%',
-    paddingTop: 2,
-    paddingBottom: 4,
+  },
+  slot: {
+    width: '100%',
+    justifyContent: 'center',
   },
   lineRow: {
     flexDirection: 'row-reverse',
-    alignItems: 'baseline',
+    alignItems: 'center',
     width: '100%',
-  },
-  lineRowJustified: {
-    justifyContent: 'space-between',
   },
   word: {
     writingDirection: 'rtl',
@@ -513,12 +479,11 @@ const styles = StyleSheet.create({
     userSelect: 'none',
   },
   surahBand: {
-    alignSelf: 'center',
-    paddingHorizontal: 14,
-    paddingVertical: 3,
+    width: '100%',
     borderWidth: 1,
-    borderRadius: 999,
-    marginVertical: 6,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   surahBandText: {
     textAlign: 'center',
@@ -527,6 +492,5 @@ const styles = StyleSheet.create({
   bismillah: {
     textAlign: 'center',
     writingDirection: 'rtl',
-    marginBottom: 4,
   },
 });

@@ -13,6 +13,9 @@ interface AyahMarkerProps {
   textColor?: string;
   opacity?: number;
   style?: StyleProp<ViewStyle>;
+  /** Font angka medali; default mengikuti pilihan font Arab pengguna.
+   *  Mode Per Halaman mengisinya dengan font mushaf terkunci. */
+  fontFamily?: string;
 }
 
 // 12-lobed Quranic rosette path for 32x32 viewBox
@@ -26,10 +29,11 @@ export const AyahMarker: React.FC<AyahMarkerProps> = ({
   textColor,
   opacity,
   style,
+  fontFamily,
 }) => {
   const { theme, arabicFont } = useTheme();
   const themeColors = colors[theme];
-  const arabicFontFamily = getArabicFontFamily(arabicFont, 'bold');
+  const arabicFontFamily = fontFamily ?? getArabicFontFamily(arabicFont, 'bold');
   const arabicStr = toArabicDigits(number);
 
   // Dynamic font size: ~65% of rosette diameter for single digits, ~60% for 2 digits (60-70% range)

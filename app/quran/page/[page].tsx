@@ -168,9 +168,9 @@ export default function QuranPageScreen() {
       : spacing.md;
   const pageFontSize = fontSize + 1;
   const pageLineHeight = Math.round(pageFontSize * 1.95);
-  // Baris mushaf lebih lapang (~2.1×) seperti NU Online; MushafPageView
-  // tetap membatasinya lewat fit-tinggi agar satu halaman muat satu layar.
-  const mushafLineHeight = Math.round(pageFontSize * 2.1);
+  // Rasio line-height mushaf tetap 2,0× untuk semua halaman; ukuran huruf
+  // terkunci global di MushafPageView (lebar/tinggi layar saja).
+  const mushafLineHeight = Math.round(pageFontSize * 2.0);
   const markerSize = Math.round(pageFontSize * 0.95);
   const metaFontSize = Math.max(10, Math.round(fontSize * 0.42));
 
@@ -361,8 +361,7 @@ export default function QuranPageScreen() {
     Math.max(insets.top, spacing.sm) +
     spacing.xs + // paddingTop ekstra di Navbar
     (spacing.xs + 2) + // paddingBottom Navbar
-    44 + // minHeight baris Navbar
-    (isMushafMode ? 22 : 0) + // baris subtitle
+    44 + // minHeight baris Navbar (subtitle sudah termasuk di dalamnya)
     1; // borderBottom
   const toolbarHeight =
     (spacing.xs + 2) + 44 + Math.max(insets.bottom, spacing.xs);
@@ -427,10 +426,12 @@ export default function QuranPageScreen() {
               },
             ]}
           >
-            <View style={styles.pagerPaneFrame}>
+            {/* Padding persis sama dengan halaman aktif agar lebar teks,
+                ukuran huruf terkunci, dan tinggi blok identik saat swipe. */}
+            <View style={[styles.pageFrame, styles.pageFrameMushaf]}>
+              <View style={[styles.pageBody, styles.pageBodyMushaf]}>
               <MushafPageView
                 pageNumber={neighborPageNumber}
-                juz={PAGE_BY_NUMBER[neighborPageNumber]?.juz?.[0]}
                 lines={neighborLines}
                 isBookmarked={isBookmarkedByKey}
                 onSelectAyah={handleSelectAyahByKey}
@@ -445,6 +446,7 @@ export default function QuranPageScreen() {
                 highlightColor={theme === 'dark' ? 'rgba(52, 211, 153, 0.18)' : '#FEF3C7'}
                 bandBg={themeColors.surface}
               />
+              </View>
             </View>
           </View>
         </Animated.View>
@@ -545,7 +547,6 @@ export default function QuranPageScreen() {
             {mushafLines ? (
               <MushafPageView
                 pageNumber={pageNumber}
-                juz={pageMeta.juz[0]}
                 lines={mushafLines}
                 isBookmarked={isBookmarkedByKey}
                 onSelectAyah={handleSelectAyahByKey}
@@ -840,10 +841,6 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-  },
-  pagerPaneFrame: {
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
   },
   pagerCurrent: {
     flex: 1,

@@ -104,8 +104,9 @@ export function ReadingSettingsModal({
             {showViewModeOption && (
               <Text style={[styles.modeHint, { color: themeColors.textSecondary }]}>
                 Mode per halaman memakai mushaf 15 baris dengan pemenggalan baris
-                mengikuti mushaf cetak. Ukuran huruf otomatis pas layar dan font
-                terkunci LPMQ Kemenag, jadi slider & pilihan font dimatikan.
+                mengikuti mushaf cetak. Ukuran huruf terkunci sama di semua
+                halaman dan font terkunci LPMQ Kemenag, jadi slider & pilihan
+                font dimatikan.
               </Text>
             )}
 
