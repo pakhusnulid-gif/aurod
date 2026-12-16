@@ -494,7 +494,7 @@ export function MushafPageView({
                         size={markerSize}
                         color={accentColor}
                         textColor={accentColor}
-                        fontFamily="Amiri-Bold"
+                        fontFamily={fontFamilyBold}
                         ornament={false}
                       />
                     ) : null}

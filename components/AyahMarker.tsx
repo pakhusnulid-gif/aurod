@@ -58,7 +58,7 @@ export const AyahMarker: React.FC<AyahMarkerProps> = ({
         styles.container,
         ornament
           ? { width: size, height: size }
-          : { height: size, paddingHorizontal: 3 },
+          : { height: size, paddingHorizontal: 3, marginHorizontal: 8 },
         style,
       ]}
       accessibilityLabel={`Ayat ${number}`}
