@@ -44,6 +44,34 @@ interface KashidaPoint {
  * memperpanjang (mengulang) tatweel yang sudah ada di titik-titik ini,
  * itu pun dibatasi ketat di bawah.
  */
+const NON_CONNECTING = new Set(Array.from('اأإآدذرزوةىؤء'));
+const KASHIDA_FRIENDLY = new Set(Array.from('بتثني سشصضطظعغفقلمه'.replace(' ', '')));
+
+/**
+ * Titik kashida buatan untuk baris yang jauh lebih pendek dari lebar layar
+ * tetapi tidak punya tatweel tertanam (mis. baris "كيف تكفرون بالله وكنتم"
+ * di halaman 5 — di mushaf cetak/NU Online baris itu dijustifikasi dengan
+ * kashida panjang pada kaf, bukan dirata-tengah). Hanya huruf yang
+ * menyambung ke huruf berikutnya yang boleh dipanjangkan.
+ */
+function generatedKashidaPoints(text: string, wordIndex: number): KashidaPoint[] {
+  const clusters = toClusters(text);
+  const points: KashidaPoint[] = [];
+  clusters.forEach((cluster, i) => {
+    if (i >= clusters.length - 1) return;
+    const base = Array.from(cluster)[0] ?? '';
+    const nextBase = Array.from(clusters[i + 1])[0] ?? '';
+    if (!isArabicLetter(base) || !isArabicLetter(nextBase)) return;
+    if (NON_CONNECTING.has(base)) return;
+    if (base === 'ك') {
+      points.push({ wordIndex, clusterIndex: i, isKaf: true });
+    } else if (KASHIDA_FRIENDLY.has(base)) {
+      points.push({ wordIndex, clusterIndex: i, isKaf: false });
+    }
+  });
+  return points;
+}
+
 function kashidaPointsInWord(text: string, wordIndex: number): KashidaPoint[] {
   const clusters = toClusters(text);
   const points: KashidaPoint[] = [];
@@ -215,7 +243,9 @@ export function MushafPageView({
   }, [availableWidth, availableHeight, fontFamily, lineHeightRatio]);
 
   const effectiveLineHeight = Math.round(effectiveFontSize * lineHeightRatio);
-  const markerSize = Math.round(effectiveFontSize * 1.02);
+  // Medali nomor ayat cukup besar agar angkanya terbaca di dalam ornamen,
+  // seperti NU Online (diameter ±1,45× ukuran huruf).
+  const markerSize = Math.round(effectiveFontSize * 1.45);
   const wordGap = Math.max(4, Math.round(effectiveFontSize * 0.3));
   const isCenteredPage = pageNumber === 1 || pageNumber === 2;
   const totalWordCount = useMemo(
@@ -346,10 +376,19 @@ export function MushafPageView({
         const words = slot.words;
         const measured = measuredLineWidths?.[index];
         const naturalWidth = measured ?? estimateLineWidth(words, effectiveFontSize, wordGap);
-        // Baris jauh lebih pendek dari lebar layar (akhir surah, halaman
-        // 604, dsb.) rata tengah alami — bukan diregangkan memenuhi lebar.
+        // Rata tengah hanya untuk baris akhir surah yang pendek (seperti
+        // mushaf cetak) atau baris yang sangat pendek. Baris pendek di
+        // tengah ayat — mis. halaman 5 — tetap dijustifikasi penuh
+        // dengan kashida, seperti NU Online.
+        const nextSlot = slots[index + 1];
+        const isSurahEndLine =
+          words[words.length - 1]?.e === 1 &&
+          (!nextSlot || nextSlot.kind === 'band' || nextSlot.kind === 'blank');
         const isShortLine = naturalWidth < availableWidth * 0.66;
-        const centered = isCenteredPage || isShortLine;
+        const centered =
+          isCenteredPage ||
+          naturalWidth < availableWidth * 0.42 ||
+          (isShortLine && isSurahEndLine);
         // Baris lebih padat dari lebar layar: mampatkan horizontal saja.
         // Tinggi baris dan ukuran huruf nominal tidak berubah.
         const scaleX =
@@ -361,13 +400,18 @@ export function MushafPageView({
         let stretchedTexts = words.map((w) => w.t);
         if (measured != null && !centered && scaleX === 1) {
           const slackPx = Math.max(0, availableWidth - measured);
+          const slackRatio = slackPx / availableWidth;
           let budget = Math.floor(
-            Math.min(slackPx * 0.45, availableWidth * 0.1) / (effectiveFontSize * 0.9)
+            Math.min(slackPx * 0.55, availableWidth * (slackRatio > 0.18 ? 0.22 : 0.1)) /
+              (effectiveFontSize * 0.9)
           );
           if (budget > 0) {
             const points: KashidaPoint[] = [];
             words.forEach((w, wi) => {
               points.push(...kashidaPointsInWord(w.t, wi));
+              // Baris pendek: tambahkan titik buatan (kaf didahulukan)
+              // agar justifikasi tidak jadi celah antar-kata yang lebar.
+              if (slackRatio > 0.18) points.push(...generatedKashidaPoints(w.t, wi));
             });
             if (points.length > 0) {
               const countsByWord = new Map<number, Map<number, number>>();
@@ -379,8 +423,8 @@ export function MushafPageView({
                 }
                 byCluster.set(p.clusterIndex, (byCluster.get(p.clusterIndex) ?? 0) + 1);
               };
-              const distribute = (pts: KashidaPoint[]) => {
-                for (let pass = 0; pass < 2 && budget > 0; pass += 1) {
+              const distribute = (pts: KashidaPoint[], maxPass = 2) => {
+                for (let pass = 0; pass < maxPass && budget > 0; pass += 1) {
                   for (const p of pts) {
                     if (budget <= 0) break;
                     addCount(p);
@@ -388,8 +432,8 @@ export function MushafPageView({
                   }
                 }
               };
-              distribute(points.filter((p) => p.isKaf));
-              distribute(points.filter((p) => !p.isKaf));
+              distribute(points.filter((p) => p.isKaf), slackRatio > 0.18 ? 6 : 2);
+              distribute(points.filter((p) => !p.isKaf), slackRatio > 0.18 ? 3 : 2);
               stretchedTexts = words.map((w, wi) =>
                 applyKashida(w.t, countsByWord.get(wi) ?? new Map())
               );
