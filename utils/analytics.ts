@@ -132,28 +132,70 @@ async function writeQueue(queue: QueuedEvent[]): Promise<void> {
   }
 }
 
+async function postEvents(events: QueuedEvent[]): Promise<Response> {
+  return fetch(`${SUPABASE_URL}/rest/v1/analytics_events`, {
+    method: 'POST',
+    headers: {
+      apikey: SUPABASE_PUBLISHABLE_KEY,
+      Authorization: `Bearer ${SUPABASE_PUBLISHABLE_KEY}`,
+      'Content-Type': 'application/json',
+      Prefer: 'return=minimal',
+    },
+    body: JSON.stringify(events),
+  });
+}
+
+/**
+ * Penolakan permanen dari server (mis. 400 check constraint untuk nilai
+ * menu baru yang belum dikenal skema): mengulang event yang sama tidak
+ * akan pernah berhasil, jadi event dibuang agar tidak jadi antrean racun
+ * yang memenuhi console dengan error berulang. 401/403/408/429 dan 5xx
+ * dianggap sementara (auth/rate-limit/server) dan tetap diantrekan,
+ * begitu juga kegagalan jaringan.
+ */
+function isPermanentRejection(status: number): boolean {
+  return status >= 400 && status < 500 && ![401, 403, 408, 429].includes(status);
+}
+
 export async function flushAnalytics(): Promise<void> {
   if (flushing) return;
   flushing = true;
   try {
     const queue = await readQueue();
     if (queue.length === 0) return;
-    const res = await fetch(`${SUPABASE_URL}/rest/v1/analytics_events`, {
-      method: 'POST',
-      headers: {
-        apikey: SUPABASE_PUBLISHABLE_KEY,
-        Authorization: `Bearer ${SUPABASE_PUBLISHABLE_KEY}`,
-        'Content-Type': 'application/json',
-        Prefer: 'return=minimal',
-      },
-      body: JSON.stringify(queue),
-    });
-    if (res.ok) {
-      await writeQueue([]);
+    let res: Response;
+    try {
+      res = await postEvents(queue);
+    } catch {
+      return; // offline — antrean tetap tersimpan
     }
-    // Gagal (offline/server): antrean dipertahankan untuk percobaan berikut.
+    if (res.ok) {
+      // Buang hanya yang terkirim; event yang masuk selama pengiriman tetap antre.
+      const current = await readQueue();
+      await writeQueue(current.slice(queue.length));
+      return;
+    }
+    if (!isPermanentRejection(res.status)) return; // sementara — coba lagi nanti
+    if (queue.length === 1) {
+      const current = await readQueue();
+      await writeQueue(current.slice(1));
+      return;
+    }
+    // Batch campuran ditolak: kirim ulang satu per satu supaya event yang
+    // sah tetap tercatat dan hanya yang ditolak permanen yang dibuang.
+    const keep: QueuedEvent[] = [];
+    for (const event of queue) {
+      try {
+        const single = await postEvents([event]);
+        if (!single.ok && !isPermanentRejection(single.status)) keep.push(event);
+      } catch {
+        keep.push(event); // jaringan putus di tengah — simpan untuk nanti
+      }
+    }
+    const current = await readQueue();
+    await writeQueue([...keep, ...current.slice(queue.length)]);
   } catch {
-    // offline — antrean tetap tersimpan
+    // diam — analytics tidak boleh mengganggu membaca
   } finally {
     flushing = false;
   }

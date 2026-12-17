@@ -48,7 +48,7 @@ function ArabicText({
   ornamentColor: string;
   align: 'center' | 'right';
 }) {
-  const parts = text.split('۞');
+  const parts = text.replace(/\u0640/g, '').split('۞');
   return (
     <Text
       style={{
@@ -71,6 +71,77 @@ function ArabicText({
         </React.Fragment>
       ))}
     </Text>
+  );
+}
+
+
+/** Panjang tampak teks Arab (tanpa harakat/tatweel/spasi) untuk taksiran lebar. */
+function visibleLength(text: string): number {
+  return text.replace(/[\u0640\u064b-\u065f\u0670\s]/g, '').length;
+}
+
+/**
+ * Pecah bait syair menjadi dua hemistich (shadr/'ajuz) bila ditandai
+ * ornamen ۞ dan keduanya cukup pendek untuk kolom. Selain itu null
+ * (tampil sebagai paragraf biasa).
+ */
+function splitHemistich(text: string): [string, string] | null {
+  const parts = text.replace(/\u0640/g, '').split('۞');
+  if (parts.length !== 2) return null;
+  const [first, second] = [parts[0].trim(), parts[1].trim()];
+  if (!first || !second) return null;
+  if (Math.max(visibleLength(first), visibleLength(second)) > 34) return null;
+  return [first, second];
+}
+
+/**
+ * Bait syair dua kolom seperti kitab cetak: hemistich pertama di kolom
+ * kanan, kedua di kolom kiri, garis pemisah vertikal tipis + ornamen ۞
+ * emas di tengah. Ukuran huruf ditaksir agar tiap hemistich muat satu
+ * baris di lebar kolom, diskalakan dari pengaturan aA (fontSize).
+ */
+function TwoColumnBait({
+  first,
+  second,
+  fontFamily,
+  baseFontSize,
+  contentWidth,
+  color,
+  ornamentColor,
+  dividerColor,
+}: {
+  first: string;
+  second: string;
+  fontFamily: string;
+  baseFontSize: number;
+  contentWidth: number;
+  color: string;
+  ornamentColor: string;
+  dividerColor: string;
+}) {
+  const columnWidth = Math.max(80, (contentWidth - 21) / 2);
+  const longest = Math.max(visibleLength(first), visibleLength(second), 1);
+  const fitSize = Math.floor(columnWidth / (longest * 0.5));
+  const fontSize = Math.max(14, Math.min(baseFontSize - 1, fitSize));
+  const columnStyle = {
+    flex: 1,
+    color,
+    fontFamily,
+    fontSize,
+    lineHeight: Math.round(fontSize * 1.85),
+    textAlign: 'center' as const,
+    writingDirection: 'rtl' as const,
+  };
+  return (
+    <View style={styles.twoColumnRow}>
+      <Text style={columnStyle}>{first}</Text>
+      <View style={styles.columnDivider}>
+        <View style={[styles.dividerLine, { backgroundColor: dividerColor }]} />
+        <Text style={[styles.dividerOrnament, { color: ornamentColor }]}>۞</Text>
+        <View style={[styles.dividerLine, { backgroundColor: dividerColor }]} />
+      </View>
+      <Text style={columnStyle}>{second}</Text>
+    </View>
   );
 }
 
@@ -203,35 +274,59 @@ export default function MaulidReadingScreen() {
     },
   ];
 
-  const renderRow = (row: MaulidRow, section: MaulidSection, key: string) => {
+  const renderRow = (row: MaulidRow, section: MaulidSection, key: string, paired?: MaulidRow) => {
     const isClosing = section.type === 'closing';
     // Bait pendek (termasuk Mahallul Qiyam Barzanji/Syaraful Anam yang
     // bertipe rawi di data) rata tengah; prosa panjang rata kanan.
     const align = row.a.length > 140 && !isClosing ? 'right' : 'center';
+    const hemistich = paired
+      ? ([row.a.trim(), paired.a.trim()] as [string, string])
+      : splitHemistich(row.a);
+    const contentWidth = Math.min(width, 680) - horizontalPad * 2 - 4;
     return (
-      <View key={key} style={[styles.bait, { borderBottomColor: themeColors.border }]}>
+      <View
+        key={key}
+        style={[
+          styles.bait,
+          hemistich ? styles.baitTwoColumn : null,
+          { borderBottomColor: themeColors.border },
+        ]}
+      >
         {arabicVisible ? (
-          <ArabicText
-            text={row.a}
-            fontFamily={arabicFontFamily}
-            fontSize={isClosing ? Math.max(18, fontSize - 2) : fontSize}
-            color={isClosing ? themeColors.accentGold : themeColors.text}
-            ornamentColor={themeColors.accentGold}
-            align={align}
-          />
+          hemistich ? (
+            <TwoColumnBait
+              first={hemistich[0]}
+              second={hemistich[1]}
+              fontFamily={arabicFontFamily}
+              baseFontSize={fontSize}
+              contentWidth={contentWidth}
+              color={themeColors.text}
+              ornamentColor={themeColors.accentGold}
+              dividerColor={themeColors.border}
+            />
+          ) : (
+            <ArabicText
+              text={row.a}
+              fontFamily={arabicFontFamily}
+              fontSize={isClosing ? Math.max(18, fontSize - 2) : fontSize}
+              color={isClosing ? themeColors.accentGold : themeColors.text}
+              ornamentColor={themeColors.accentGold}
+              align={align}
+            />
+          )
         ) : null}
-        {latinVisible && row.l ? (
+        {latinVisible && (row.l || paired?.l) ? (
           <Text
             style={[
               styles.latin,
               { color: theme === 'dark' ? '#A7F3D0' : themeColors.primary },
             ]}
           >
-            {row.l.replace(/۞/g, '·')}
+            {[row.l, paired?.l].filter(Boolean).join(' · ').replace(/۞/g, '·')}
           </Text>
         ) : null}
-        {terjemahVisible && row.t ? (
-          <Text style={[styles.terjemah, { color: themeColors.textSecondary }]}>{row.t}</Text>
+        {terjemahVisible && (row.t || paired?.t) ? (
+          <Text style={[styles.terjemah, { color: themeColors.textSecondary }]}>{[row.t, paired?.t].filter(Boolean).join(' ')}</Text>
         ) : null}
       </View>
     );
@@ -392,9 +487,28 @@ export default function MaulidReadingScreen() {
                   {section.name}
                 </Text>
               ) : null}
-              {section.rows.map((row, rowIndex) =>
-                renderRow(row, section, `${sectionIndex}-${rowIndex}`)
-              )}
+              {(() => {
+                const rendered: React.ReactNode[] = [];
+                for (let i = 0; i < section.rows.length; i += 1) {
+                  const row = section.rows[i];
+                  const next = section.rows[i + 1];
+                  const pairable = (r?: MaulidRow) =>
+                    Boolean(
+                      r &&
+                        !r.a.includes('۞') &&
+                        visibleLength(r.a) <= 20
+                    );
+                  if (fasal.mahallulQiyam && pairable(row) && pairable(next)) {
+                    rendered.push(
+                      renderRow(row, section, `${sectionIndex}-${i}`, next)
+                    );
+                    i += 1;
+                  } else {
+                    rendered.push(renderRow(row, section, `${sectionIndex}-${i}`));
+                  }
+                }
+                return rendered;
+              })()}
             </View>
           ))
         )}
@@ -539,6 +653,27 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.md - 2,
     paddingHorizontal: 2,
     borderBottomWidth: 1,
+  },
+  baitTwoColumn: {
+    paddingVertical: spacing.sm + 2,
+  },
+  twoColumnRow: {
+    flexDirection: 'row-reverse',
+    alignItems: 'stretch',
+  },
+  columnDivider: {
+    width: 21,
+    alignItems: 'center',
+  },
+  dividerLine: {
+    flex: 1,
+    width: 1,
+    opacity: 0.7,
+  },
+  dividerOrnament: {
+    fontSize: 13,
+    lineHeight: 18,
+    paddingVertical: 1,
   },
   latin: {
     textAlign: 'center',

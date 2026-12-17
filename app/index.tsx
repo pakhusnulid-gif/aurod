@@ -62,7 +62,7 @@ const MENU_ITEMS: MenuItem[] = [
   { id: 1, title: 'Tawassul', route: '/tawassul', image: TAWASSUL_ICON },
   { id: 2, title: 'Tahlil dan Doa', route: '/tahlil', image: TAHLIL_ICON },
   { id: 3, title: 'Sholawat Fatih', route: '/sholawat-fatih', image: SHOLAWAT_ICON },
-  { id: 4, title: 'Maulid', route: '/maulid', Icon: MaulidMenuIcon, badge: 'BARU', highlighted: true },
+  { id: 4, title: 'Maulid', route: '/maulid', Icon: MaulidMenuIcon },
   { id: 5, title: 'Web Kasan', externalUrl: 'https://www.kasantuban.web.id/', Icon: WebKasanMenuIcon },
 ];
 

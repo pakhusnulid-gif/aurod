@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import {
   Modal,
+  Platform,
   Pressable,
   StyleSheet,
   type StyleProp,
@@ -39,6 +40,16 @@ export function BottomSheet({
   const backdropPressStartedRef = useRef(false);
   useEffect(() => {
     if (visible) backdropPressStartedRef.current = false;
+  }, [visible]);
+
+  // Web: Modal RN menyembunyikan sheet dengan aria-hidden; bila tombol di
+  // dalamnya masih fokus, browser memberi peringatan aria-hidden. Lepas
+  // fokus saat sheet ditutup.
+  useEffect(() => {
+    if (!visible && Platform.OS === 'web' && typeof document !== 'undefined') {
+      const active = document.activeElement as HTMLElement | null;
+      active?.blur?.();
+    }
   }, [visible]);
 
   return (
