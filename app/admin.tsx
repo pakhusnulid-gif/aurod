@@ -75,6 +75,7 @@ const MENU_LABELS: Record<string, string> = {
   tawassul: 'Tawassul',
   sholawat_fatih: 'Sholawat Fatih',
   aurod: 'Aurod',
+  maulid: 'Maulid',
 };
 
 const TABS = [
@@ -97,6 +98,10 @@ function fmt(n: number | undefined): string {
   return (n ?? 0).toLocaleString('id-ID');
 }
 
+interface HttpError extends Error {
+  status?: number;
+}
+
 async function rpc<T>(fn: string, days: number, token: string): Promise<T> {
   const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, {
     method: 'POST',
@@ -107,8 +112,63 @@ async function rpc<T>(fn: string, days: number, token: string): Promise<T> {
     },
     body: JSON.stringify({ p_days: days }),
   });
-  if (!res.ok) throw new Error(`${fn}: HTTP ${res.status}`);
+  if (!res.ok) {
+    const err = new Error(`${fn}: HTTP ${res.status}`) as HttpError;
+    err.status = res.status;
+    throw err;
+  }
   return (await res.json()) as T;
+}
+
+/** Token akses Supabase berumur ±1 jam; anggap kedaluwarsa bila sisa <60 detik
+ *  atau waktu kedaluwarsanya tidak diketahui (sesi lama). */
+function isExpiring(session: Session): boolean {
+  if (!session.expires_at) return true;
+  return session.expires_at - Math.floor(Date.now() / 1000) < 60;
+}
+
+async function fetchEmail(token: string): Promise<string | undefined> {
+  const res = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
+    headers: {
+      apikey: SUPABASE_PUBLISHABLE_KEY,
+      Authorization: `Bearer ${token}`,
+    },
+  });
+  if (!res.ok) throw new Error('sesi tidak valid');
+  const user = (await res.json()) as { email?: string };
+  return user.email;
+}
+
+/** Tukar refresh_token dengan token akses baru. Refresh token berputar,
+ *  jadi yang terbaru selalu disimpan. Email diverifikasi ulang dari server. */
+async function refreshSession(session: Session): Promise<Session> {
+  if (!session.refresh_token) throw new Error('tidak ada refresh token');
+  const res = await fetch(
+    `${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`,
+    {
+      method: 'POST',
+      headers: {
+        apikey: SUPABASE_PUBLISHABLE_KEY,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ refresh_token: session.refresh_token }),
+    }
+  );
+  if (!res.ok) throw new Error(`refresh gagal: HTTP ${res.status}`);
+  const data = (await res.json()) as {
+    access_token: string;
+    refresh_token?: string;
+    expires_in?: number;
+    user?: { email?: string };
+  };
+  const email = data.user?.email ?? (await fetchEmail(data.access_token));
+  return {
+    access_token: data.access_token,
+    refresh_token: data.refresh_token ?? session.refresh_token,
+    expires_at:
+      Math.floor(Date.now() / 1000) + Number(data.expires_in ?? 3600),
+    email,
+  };
 }
 
 export default function AdminScreen() {
@@ -118,6 +178,7 @@ export default function AdminScreen() {
   const [tab, setTab] = useState<AdminTab>('ringkasan');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [overview, setOverview] = useState<Overview | null>(null);
   const [daily, setDaily] = useState<DailyRow[]>([]);
   const [menus, setMenus] = useState<MenuRow[]>([]);
@@ -146,7 +207,27 @@ export default function AdminScreen() {
           }
         }
         const raw = await AsyncStorage.getItem(SESSION_KEY);
-        if (raw) setSession(JSON.parse(raw) as Session);
+        if (raw) {
+          const stored = JSON.parse(raw) as Session;
+          if (isExpiring(stored)) {
+            if (stored.refresh_token) {
+              try {
+                const renewed = await refreshSession(stored);
+                await AsyncStorage.setItem(SESSION_KEY, JSON.stringify(renewed));
+                setSession(renewed);
+                return;
+              } catch {
+                // jatuh ke sesi berakhir di bawah
+              }
+            }
+            // Sesi lama tanpa refresh token / refresh gagal: login ulang,
+            // bukan dashboard angka 0 dengan error 401 berulang.
+            await AsyncStorage.removeItem(SESSION_KEY);
+            setNotice('Sesi berakhir, silakan masuk lagi.');
+            return;
+          }
+          setSession(stored);
+        }
       } catch {
         // abaikan
       } finally {
@@ -160,32 +241,44 @@ export default function AdminScreen() {
     if (!session || session.email) return;
     void (async () => {
       try {
-        const res = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
-          headers: {
-            apikey: SUPABASE_PUBLISHABLE_KEY,
-            Authorization: `Bearer ${session.access_token}`,
-          },
-        });
-        if (!res.ok) throw new Error('sesi tidak valid');
-        const user = (await res.json()) as { email?: string };
-        const s = { ...session, email: user.email };
+        const email = await fetchEmail(session.access_token);
+        const s = { ...session, email };
         await AsyncStorage.setItem(SESSION_KEY, JSON.stringify(s));
         setSession(s);
       } catch {
-        await AsyncStorage.removeItem(SESSION_KEY);
-        setSession(null);
+        // Token mungkin kedaluwarsa: coba refresh sekali sebelum menyerah.
+        try {
+          const renewed = await refreshSession(session);
+          await AsyncStorage.setItem(SESSION_KEY, JSON.stringify(renewed));
+          setSession(renewed);
+        } catch {
+          await AsyncStorage.removeItem(SESSION_KEY);
+          setSession(null);
+          setNotice('Sesi berakhir, silakan masuk lagi.');
+        }
       }
     })();
   }, [session]);
 
   const isAdmin = session?.email === ADMIN_EMAIL;
 
+  const expireSession = useCallback(async () => {
+    await AsyncStorage.removeItem(SESSION_KEY);
+    setSession(null);
+    setOverview(null);
+    setDaily([]);
+    setMenus([]);
+    setQuranTop(null);
+    setHoursPlatforms(null);
+    setError(null);
+    setNotice('Sesi berakhir, silakan masuk lagi.');
+  }, []);
+
   const load = useCallback(async () => {
     if (!session || !isAdmin) return;
     setLoading(true);
     setError(null);
-    try {
-      const token = session.access_token;
+    const fetchAll = async (token: string) => {
       const [ov, dy, mn, qt, hp] = await Promise.all([
         rpc<Overview>('stats_overview', days, token),
         rpc<DailyRow[]>('stats_daily', days === 0 ? 30 : Math.min(days, 30), token),
@@ -198,12 +291,40 @@ export default function AdminScreen() {
       setMenus(mn);
       setQuranTop(qt);
       setHoursPlatforms(hp);
+    };
+    try {
+      let current = session;
+      if (isExpiring(current)) {
+        if (!current.refresh_token) {
+          await expireSession();
+          return;
+        }
+        current = await refreshSession(current);
+        await AsyncStorage.setItem(SESSION_KEY, JSON.stringify(current));
+        setSession(current);
+        if (current.email !== ADMIN_EMAIL) return;
+      }
+      try {
+        await fetchAll(current.access_token);
+      } catch (e) {
+        // 401 sekali: refresh lalu ulangi; gagal lagi = sesi berakhir.
+        if ((e as HttpError).status !== 401 || !current.refresh_token) throw e;
+        const renewed = await refreshSession(current);
+        await AsyncStorage.setItem(SESSION_KEY, JSON.stringify(renewed));
+        setSession(renewed);
+        if (renewed.email !== ADMIN_EMAIL) return;
+        await fetchAll(renewed.access_token);
+      }
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Gagal memuat data');
+      if ((e as HttpError).status === 401 || /refresh gagal/.test(e instanceof Error ? e.message : '')) {
+        await expireSession();
+      } else {
+        setError(e instanceof Error ? e.message : 'Gagal memuat data');
+      }
     } finally {
       setLoading(false);
     }
-  }, [session, isAdmin, days]);
+  }, [session, isAdmin, days, expireSession]);
 
   useEffect(() => {
     void load();
@@ -235,7 +356,9 @@ export default function AdminScreen() {
     return (
       <View style={styles.center}>
         <Text style={styles.title}>Dashboard Aurod</Text>
-        <Text style={styles.sub}>Masuk dengan akun Google admin.</Text>
+        <Text style={styles.sub}>
+          {notice ?? 'Masuk dengan akun Google admin.'}
+        </Text>
         <Pressable style={styles.loginBtn} onPress={login}>
           <Text style={styles.loginText}>Masuk dengan Google</Text>
         </Pressable>
