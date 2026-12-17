@@ -52,6 +52,7 @@ const MENU_BY_PATH: Record<string, string> = {
   '/tahlil': 'tahlil',
   '/tawassul': 'tawassul',
   '/sholawat-fatih': 'sholawat_fatih',
+  '/maulid': 'maulid',
   '/aurod': 'aurod',
 };
 
@@ -67,7 +68,11 @@ function RootLayoutContent() {
     if (!pathname || pathname.startsWith('/admin')) return;
     const menu =
       MENU_BY_PATH[pathname] ??
-      (pathname.startsWith('/quran') ? 'quran' : null);
+      (pathname.startsWith('/quran')
+        ? 'quran'
+        : pathname.startsWith('/maulid')
+          ? 'maulid'
+          : null);
     if (menu) track('menu_open', { menu });
   }, [pathname]);
 
@@ -95,6 +100,9 @@ function RootLayoutContent() {
         <Stack.Screen name="tawassul" />
         <Stack.Screen name="tahlil" />
         <Stack.Screen name="sholawat-fatih" />
+        <Stack.Screen name="maulid/index" />
+        <Stack.Screen name="maulid/[kitab]/index" />
+        <Stack.Screen name="maulid/[kitab]/[fasal]" />
         <Stack.Screen name="admin" />
         <Stack.Screen name="+not-found" />
       </Stack>

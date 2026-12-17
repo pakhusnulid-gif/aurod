@@ -18,7 +18,7 @@ import { BottomNav } from '@/components/BottomNav';
 import { Navbar } from '@/components/Navbar';
 import { HeroKubah } from '@/components/HeroKubah';
 import { PrayerTimes } from '@/components/PrayerTimes';
-import { WebKasanMenuIcon } from '@/components/MenuColoredIcons';
+import { MaulidMenuIcon, WebKasanMenuIcon } from '@/components/MenuColoredIcons';
 import { PrayerDetailModal } from '@/components/PrayerDetailModal';
 import { PwaInstallModal } from '@/components/PwaInstallModal';
 import { Footer } from '@/components/Footer';
@@ -34,7 +34,7 @@ const TAWASSUL_ICON = require('@/assets/icon/tawassul.webp');
 const TAHLIL_ICON = require('@/assets/icon/tahlil.webp');
 const SHOLAWAT_ICON = require('@/assets/icon/sholawat-fatih.webp');
 
-type AppRoute = '/tawassul' | '/tahlil' | '/sholawat-fatih';
+type AppRoute = '/tawassul' | '/tahlil' | '/sholawat-fatih' | '/maulid';
 
 interface MenuItem {
   id: number;
@@ -45,6 +45,10 @@ interface MenuItem {
   Icon?: React.ComponentType<{ size?: number }>;
   /** Ikon webp baru — bila ada, didahulukan atas `Icon`. */
   image?: ImageSourcePropType;
+  /** Label kecil di pojok kartu (mis. BARU). */
+  badge?: string;
+  /** Kartu ditonjolkan dengan border aksen. */
+  highlighted?: boolean;
 }
 
 /**
@@ -58,7 +62,8 @@ const MENU_ITEMS: MenuItem[] = [
   { id: 1, title: 'Tawassul', route: '/tawassul', image: TAWASSUL_ICON },
   { id: 2, title: 'Tahlil dan Doa', route: '/tahlil', image: TAHLIL_ICON },
   { id: 3, title: 'Sholawat Fatih', route: '/sholawat-fatih', image: SHOLAWAT_ICON },
-  { id: 4, title: 'Web Kasan', externalUrl: 'https://www.kasantuban.web.id/', Icon: WebKasanMenuIcon },
+  { id: 4, title: 'Maulid', route: '/maulid', Icon: MaulidMenuIcon, badge: 'BARU', highlighted: true },
+  { id: 5, title: 'Web Kasan', externalUrl: 'https://www.kasantuban.web.id/', Icon: WebKasanMenuIcon },
 ];
 
 const DEFAULT_LOCATION: LocationData = {
@@ -157,8 +162,12 @@ export default function HomeScreen() {
                         style={[
                           styles.gridCard,
                           {
-                            backgroundColor: themeColors.card,
-                            borderColor: themeColors.border,
+                            backgroundColor: item.highlighted
+                              ? themeColors.calloutBg
+                              : themeColors.card,
+                            borderColor: item.highlighted
+                              ? themeColors.calloutBorder
+                              : themeColors.border,
                             shadowColor: themeColors.shadow,
                           },
                         ]}
@@ -189,6 +198,17 @@ export default function HomeScreen() {
                         >
                           {item.title}
                         </Text>
+                        {item.badge ? (
+                          <View
+                            style={[styles.menuBadge, { backgroundColor: themeColors.primary }]}
+                          >
+                            <Text
+                              style={[styles.menuBadgeText, { color: themeColors.onPrimary }]}
+                            >
+                              {item.badge}
+                            </Text>
+                          </View>
+                        ) : null}
                         {item.externalUrl ? (
                           <View style={styles.externalMark}>
                             <ArrowUpRight color={themeColors.textSecondary} size={16} />
@@ -385,6 +405,19 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     marginTop: spacing.sm,
     userSelect: 'none',
+  },
+  menuBadge: {
+    position: 'absolute',
+    top: spacing.sm + 2,
+    right: spacing.sm + 2,
+    borderRadius: borderRadius.full,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+  },
+  menuBadgeText: {
+    fontSize: 10,
+    fontWeight: '900',
+    letterSpacing: 0.4,
   },
   externalMark: {
     position: 'absolute',

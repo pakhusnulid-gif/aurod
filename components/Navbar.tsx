@@ -2,7 +2,7 @@ import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Image } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ArrowLeft, Moon, Repeat, Sun, Type } from 'lucide-react-native';
+import { ArrowLeft, Bookmark, BookmarkCheck, Moon, Repeat, Sun, Type } from 'lucide-react-native';
 import { useTheme } from '@/contexts/ThemeContext';
 import { colors, spacing, borderRadius } from '@/constants/theme';
 
@@ -18,6 +18,9 @@ interface NavbarProps {
   onOpenReadingSettings?: () => void;
   showTasbih?: boolean;
   onOpenTasbih?: () => void;
+  showBookmark?: boolean;
+  bookmarked?: boolean;
+  onToggleBookmark?: () => void;
 }
 
 export function Navbar({
@@ -29,6 +32,9 @@ export function Navbar({
   onOpenReadingSettings,
   showTasbih = false,
   onOpenTasbih,
+  showBookmark = false,
+  bookmarked = false,
+  onToggleBookmark,
 }: NavbarProps) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -95,6 +101,21 @@ export function Navbar({
               accessibilityLabel="Buka penghitung tasbih"
             >
               <Repeat color={themeColors.text} size={20} />
+            </TouchableOpacity>
+          )}
+          {showBookmark && onToggleBookmark && (
+            <TouchableOpacity
+              onPress={onToggleBookmark}
+              style={styles.iconButton}
+              accessibilityRole="button"
+              accessibilityLabel={bookmarked ? 'Hapus bookmark bacaan ini' : 'Bookmark bacaan ini'}
+              accessibilityState={{ selected: bookmarked }}
+            >
+              {bookmarked ? (
+                <BookmarkCheck color={themeColors.accentGold} size={21} />
+              ) : (
+                <Bookmark color={themeColors.text} size={21} />
+              )}
             </TouchableOpacity>
           )}
           {showReadingSettings && onOpenReadingSettings && (
