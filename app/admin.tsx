@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
+  Linking,
   Platform,
   Pressable,
   ScrollView,
@@ -331,7 +332,12 @@ export default function AdminScreen() {
   }, [load]);
 
   const login = () => {
-    if (Platform.OS !== 'web' || typeof window === 'undefined') return;
+    if (Platform.OS !== 'web' || typeof window === 'undefined') {
+      // Login Google admin memakai redirect web; di aplikasi Android
+      // arahkan ke dashboard versi web agar tidak mentok/crash.
+      Linking.openURL('https://aurod-annidhomiyyah.web.id/admin').catch(() => {});
+      return;
+    }
     const redirect = `${window.location.origin}/admin`;
     window.location.href =
       `${SUPABASE_URL}/auth/v1/authorize?provider=google` +
@@ -357,10 +363,15 @@ export default function AdminScreen() {
       <View style={styles.center}>
         <Text style={styles.title}>Dashboard Aurod</Text>
         <Text style={styles.sub}>
-          {notice ?? 'Masuk dengan akun Google admin.'}
+          {notice ??
+            (Platform.OS === 'web'
+              ? 'Masuk dengan akun Google admin.'
+              : 'Dashboard admin dibuka lewat web. Ketuk tombol di bawah untuk membukanya di browser.')}
         </Text>
         <Pressable style={styles.loginBtn} onPress={login}>
-          <Text style={styles.loginText}>Masuk dengan Google</Text>
+          <Text style={styles.loginText}>
+            {Platform.OS === 'web' ? 'Masuk dengan Google' : 'Buka Dashboard di Web'}
+          </Text>
         </Pressable>
       </View>
     );
