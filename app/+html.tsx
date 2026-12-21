@@ -19,10 +19,35 @@ export default function RootHtml({ children }: PropsWithChildren) {
           name="viewport"
           content="width=device-width, initial-scale=1.0, viewport-fit=cover"
         />
-        <title>Aurod An-Nidhomiyyah</title>
+        {/* Title + description dipasang lewat <Head> di app/_layout.tsx.
+            Title statis di sini membuat Expo Router menyisipkan
+            <title data-rh> kosong di depannya, dan pratinjau tautan
+            WhatsApp menampilkan potongan HTML mentah sebagai judul. */}
         <meta
           name="description"
-          content="Aplikasi Aurod An-Nidhomiyyah Pondok Pesantren An-Nidhomiyyah Tuban untuk membaca Yasin Fadhilah, Aurod, Tawassul, Tahlil, dan jadwal salat."
+          content="Jadwal Sholat, Al-Qur'an Per Halaman, Yasin Fadhilah, Tahlil dan Doa, serta Maulid 5 kitab dalam satu aplikasi Aurod An-Nidhomiyyah."
+        />
+        <meta property="og:type" content="website" />
+        <meta property="og:site_name" content="Aurod An-Nidhomiyyah" />
+        <meta property="og:title" content="Aurod An-Nidhomiyyah" />
+        <meta
+          property="og:description"
+          content="Jadwal Sholat, Al-Qur'an Per Halaman, Yasin Fadhilah, Tahlil dan Doa, serta Maulid 5 kitab dalam satu aplikasi."
+        />
+        <meta property="og:url" content="https://aurod-annidhomiyyah.web.id/" />
+        <meta
+          property="og:image"
+          content="https://aurod-annidhomiyyah.web.id/icon-512.png"
+        />
+        <meta name="twitter:card" content="summary" />
+        <meta name="twitter:title" content="Aurod An-Nidhomiyyah" />
+        <meta
+          name="twitter:description"
+          content="Jadwal Sholat, Al-Qur'an Per Halaman, Yasin Fadhilah, Tahlil dan Doa, serta Maulid 5 kitab dalam satu aplikasi."
+        />
+        <meta
+          name="twitter:image"
+          content="https://aurod-annidhomiyyah.web.id/icon-512.png"
         />
         <meta name="theme-color" content="#047857" />
         <meta name="mobile-web-app-capable" content="yes" />

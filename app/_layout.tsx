@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Stack, usePathname } from 'expo-router';
+import Head from 'expo-router/head';
 import { StatusBar } from 'expo-status-bar';
 import { Platform, View, Text, Image } from 'react-native';
 import { Asset } from 'expo-asset';
@@ -90,6 +91,13 @@ function RootLayoutContent() {
 
   return (
     <>
+      <Head>
+        <title>Aurod An-Nidhomiyyah</title>
+        <meta
+          name="description"
+          content="Jadwal Sholat, Al-Qur'an Per Halaman, Yasin Fadhilah, Tahlil dan Doa, serta Maulid 5 kitab dalam satu aplikasi Aurod An-Nidhomiyyah."
+        />
+      </Head>
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="index" />
         <Stack.Screen name="quran/index" />
