@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { View, Text, Pressable, StyleSheet, useWindowDimensions } from 'react-native';
+import { View, Text, Pressable, StyleSheet, useWindowDimensions, Platform } from 'react-native';
 import type { MushafLine, MushafWord } from '@/constants/quran';
 import { getSurahArabicName } from '@/utils/quranHelpers';
 import { AyahMarker } from '@/components/AyahMarker';
@@ -471,7 +471,16 @@ export function MushafPageView({
                   onLayout={(e) =>
                     handleWordLayout(`${index}-${wordIndex}`, e.nativeEvent.layout.width)
                   }
-                  style={styles.wordPressable}
+                  style={[
+                    styles.wordPressable,
+                    // Native: marker jadi sibling sejajar kata. View
+                    // bersarang di dalam Text (cara web) baseline/ukurannya
+                    // rusak di Android — ornamen glyph LPMQ terpotong dan
+                    // angka melayang dari barisnya.
+                    Platform.OS !== 'web' && word.e === 1
+                      ? styles.wordWithMarkerNative
+                      : null,
+                  ]}
                 >
                   <Text
                     selectable={false}
@@ -488,7 +497,7 @@ export function MushafPageView({
                     ]}
                   >
                     {stretchedTexts[wordIndex]}
-                    {word.e === 1 ? (
+                    {word.e === 1 && Platform.OS === 'web' ? (
                       <AyahMarker
                         number={word.a}
                         size={markerSize}
@@ -499,6 +508,17 @@ export function MushafPageView({
                       />
                     ) : null}
                   </Text>
+                  {word.e === 1 && Platform.OS !== 'web' ? (
+                    <AyahMarker
+                      number={word.a}
+                      size={markerSize}
+                      color={accentColor}
+                      textColor="#0F172A"
+                      fontFamily={fontFamilyBold}
+                      ornament
+                      diamond
+                    />
+                  ) : null}
                 </Pressable>
               ))}
             </View>
@@ -524,6 +544,10 @@ const styles = StyleSheet.create({
   },
   wordPressable: {
     flexShrink: 0,
+  },
+  wordWithMarkerNative: {
+    flexDirection: 'row-reverse',
+    alignItems: 'center',
   },
   word: {
     writingDirection: 'rtl',

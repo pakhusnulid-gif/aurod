@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet, ViewStyle, StyleProp, Platform } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
+import Svg, { Path, Polygon } from 'react-native-svg';
 import { useTheme } from '@/contexts/ThemeContext';
 import { colors } from '@/constants/theme';
 import { getArabicFontFamily } from '@/constants/arabicFonts';
@@ -18,6 +18,11 @@ interface AyahMarkerProps {
   fontFamily?: string;
   /** false = angka polos tanpa lingkaran ornamen roset emas. */
   ornament?: boolean;
+  /** true = belah ketupat emas terisi (digambar sendiri, bukan glyph font).
+   *  Dipakai mushaf native: glyph angka LPMQ membawa latar belah ketupat
+   *  di web, tetapi di Android ornamen glyph itu terpotong dan angkanya
+   *  bergeser, jadi ornamennya digambar eksplisit. */
+  diamond?: boolean;
 }
 
 // 12-lobed Quranic rosette path for 32x32 viewBox
@@ -33,6 +38,7 @@ export const AyahMarker: React.FC<AyahMarkerProps> = ({
   style,
   fontFamily,
   ornament = true,
+  diamond = false,
 }) => {
   const { theme, arabicFont } = useTheme();
   const themeColors = colors[theme];
@@ -43,9 +49,11 @@ export const AyahMarker: React.FC<AyahMarkerProps> = ({
   // Arab-Indic di font mushaf kecil di dalam em-nya, jadi ukuran font
   // angka dibuat mendekati diameter roset.
   const numFontSize = Math.round(
-    ornament
-      ? size * (arabicStr.length >= 3 ? 0.72 : arabicStr.length === 2 ? 0.88 : 1.0)
-      : size * 0.62
+    diamond
+      ? size * (arabicStr.length >= 3 ? 0.55 : arabicStr.length === 2 ? 0.66 : 0.8)
+      : ornament
+        ? size * (arabicStr.length >= 3 ? 0.72 : arabicStr.length === 2 ? 0.88 : 1.0)
+        : size * 0.62
   );
 
   // High contrast text with more subdued rosette ornament
@@ -63,7 +71,18 @@ export const AyahMarker: React.FC<AyahMarkerProps> = ({
       ]}
       accessibilityLabel={`Ayat ${number}`}
     >
-      {ornament ? (
+      {diamond ? (
+        <Svg width={size} height={size} viewBox="0 0 32 32" style={StyleSheet.absoluteFill}>
+          <Polygon points="16,1.5 30.5,16 16,30.5 1.5,16" fill={color} />
+          <Polygon
+            points="16,4.5 27.5,16 16,27.5 4.5,16"
+            fill="none"
+            stroke="#0F172A"
+            strokeOpacity={0.35}
+            strokeWidth="0.8"
+          />
+        </Svg>
+      ) : ornament ? (
         <Svg width={size} height={size} viewBox="0 0 32 32" style={StyleSheet.absoluteFill}>
         {/* Single 12-lobed Quranic rosette with open, roomy center (inner ring removed) */}
         <Path
