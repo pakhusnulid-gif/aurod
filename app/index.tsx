@@ -310,6 +310,20 @@ export default function HomeScreen() {
             </TouchableOpacity>
           )}
 
+          {Platform.OS === 'web' && (
+            <TouchableOpacity
+              onPress={() => router.push('/unduh')}
+              activeOpacity={0.78}
+              accessibilityRole="button"
+              accessibilityLabel="Unduh APK Android Aurod"
+              style={{ alignSelf: 'center', paddingVertical: 10 }}
+            >
+              <Text style={{ color: themeColors.primary, fontSize: 14, fontWeight: '700' }}>
+                Unduh APK Android
+              </Text>
+            </TouchableOpacity>
+          )}
+
           <Footer />
         </View>
       </ScrollView>

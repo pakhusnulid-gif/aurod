@@ -103,6 +103,7 @@ function RootLayoutContent() {
         <Stack.Screen name="maulid/index" />
         <Stack.Screen name="maulid/[kitab]/index" />
         <Stack.Screen name="maulid/[kitab]/[fasal]" />
+        <Stack.Screen name="unduh" />
         <Stack.Screen name="admin" />
         <Stack.Screen name="+not-found" />
       </Stack>
