@@ -19,11 +19,10 @@ import { useTheme } from '@/contexts/ThemeContext';
 import { colors, spacing, borderRadius } from '@/constants/theme';
 import { track } from '@/utils/analytics';
 
-// GANTI konstanta ini setiap rilis APK baru. Setelah file aurod.apk
-// diunggah ke GitHub Release repo pakhusnulid-gif/aurod, URL tetapnya:
-// https://github.com/pakhusnulid-gif/aurod/releases/download/v1.0.0/aurod.apk
+// GANTI konstanta ini setiap rilis APK baru (tag GitHub Release repo
+// pakhusnulid-gif/aurod, aset bernama aurod.apk).
 export const APK_DOWNLOAD_URL =
-  'https://expo.dev/artifacts/eas/q6Bqv22tlVV2eX3d4D6ZUqTpOoDUaEoTIBtS8FLNQ6s.apk';
+  'https://github.com/pakhusnulid-gif/aurod/releases/download/v1.0.0/aurod.apk';
 export const APK_VERSION = '1.0.0';
 export const APK_SIZE_LABEL = '93 MB';
 export const UNDUH_URL = 'https://aurod-annidhomiyyah.web.id/unduh';
