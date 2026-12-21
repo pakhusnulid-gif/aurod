@@ -35,6 +35,7 @@ try {
   const pasaranPath = transpile('utils/pasaranJawa.ts');
   const repeatPath = transpile('utils/repeatTarget.ts');
   const storagePath = transpile('utils/quranStorage.ts');
+  const updatePath = transpile('utils/appUpdate.ts');
 
   // Stub AsyncStorage agar quranStorage bisa dijalankan di Node.
   const stubDir = path.join(outDir, 'node_modules', '@react-native-async-storage', 'async-storage');
@@ -120,6 +121,57 @@ try {
   stubStore.set('quran:lastRead', JSON.stringify({ surah: 2, page: 42, ayah: 255, juz: 3, mode: 'surah' }));
   const validPosition = await getLastRead();
   check('Posisi valid diterima', validPosition !== null && validPosition.surah === 2 && validPosition.ayah === 255);
+
+  // --- Pemberitahuan update APK: banding versi, throttle, dismiss per versi ---
+  const {
+    compareVersions,
+    isNewerVersion,
+    shouldCheckForUpdate,
+    isDismissedVersion,
+    parseLatestVersion,
+    checkForUpdate,
+    dismissUpdateVersion,
+    UPDATE_CHECK_INTERVAL_MS,
+  } = require(updatePath);
+  check('1.0.2 > 1.0.1 > 1.0.0', compareVersions('1.0.2', '1.0.1') > 0 && compareVersions('1.0.1', '1.0.0') > 0);
+  check('1.10.0 > 1.9.9 (numerik, bukan leksikal)', isNewerVersion('1.10.0', '1.9.9'));
+  check('versi sama / lebih lama / tidak valid bukan update',
+    !isNewerVersion('1.0.2', '1.0.2') && !isNewerVersion('1.0.1', '1.0.2') && !isNewerVersion('rusak', '1.0.2'));
+  check('prefix v diterima', isNewerVersion('v1.0.3', '1.0.2'));
+  const now = 1_800_000_000_000;
+  check('throttle: belum pernah cek -> cek', shouldCheckForUpdate(null, now));
+  check('throttle: <6 jam -> tidak cek', !shouldCheckForUpdate(now - UPDATE_CHECK_INTERVAL_MS + 1, now));
+  check('throttle: >=6 jam -> cek lagi', shouldCheckForUpdate(now - UPDATE_CHECK_INTERVAL_MS, now));
+  check('dismiss versi sama disembunyikan, versi berikutnya muncul',
+    isDismissedVersion('1.0.3', '1.0.3') && !isDismissedVersion('1.0.3', '1.0.4') && !isDismissedVersion(null, '1.0.3'));
+  check('parse version.json valid + url non-https diganti default',
+    parseLatestVersion({ version: '1.0.3', url: 'https://contoh.id/unduh' })?.url === 'https://contoh.id/unduh' &&
+    parseLatestVersion({ version: '1.0.3', url: 'http://jahat.id' })?.url === 'https://aurod-annidhomiyyah.web.id/unduh' &&
+    parseLatestVersion({ version: 'rusak' }) === null);
+
+  // checkForUpdate end-to-end dengan fetch mock + AsyncStorage stub.
+  for (const key of [...stubStore.keys()]) {
+    if (key.startsWith('aurod.update.')) stubStore.delete(key);
+  }
+  let fetchCount = 0;
+  const mockFetch = async () => {
+    fetchCount += 1;
+    return { ok: true, json: async () => ({ version: '1.0.3', url: 'https://aurod-annidhomiyyah.web.id/unduh' }) };
+  };
+  const first = await checkForUpdate('1.0.2', now, mockFetch);
+  check('update 1.0.3 terdeteksi dari 1.0.2', first?.version === '1.0.3' && fetchCount === 1);
+  const throttled = await checkForUpdate('1.0.2', now + 60_000, mockFetch);
+  check('cek kedua dalam 6 jam memakai cache, tanpa fetch', throttled?.version === '1.0.3' && fetchCount === 1);
+  await dismissUpdateVersion('1.0.3');
+  check('setelah ditutup, 1.0.3 tidak muncul lagi',
+    (await checkForUpdate('1.0.2', now + 120_000, mockFetch)) === null);
+  check('versi berjalan sudah terbaru -> null',
+    (await checkForUpdate('1.0.3', now + UPDATE_CHECK_INTERVAL_MS + 1, mockFetch)) === null);
+  const offlineFetch = async () => { throw new Error('offline'); };
+  for (const key of [...stubStore.keys()]) {
+    if (key.startsWith('aurod.update.')) stubStore.delete(key);
+  }
+  check('offline -> null, tidak error', (await checkForUpdate('1.0.2', now, offlineFetch)) === null);
 } finally {
   fs.rmSync(outDir, { recursive: true, force: true });
 }

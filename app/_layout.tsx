@@ -15,6 +15,7 @@ import { ScheherazadeNew_400Regular } from '@expo-google-fonts/scheherazade-new/
 import { ScheherazadeNew_700Bold } from '@expo-google-fonts/scheherazade-new/700Bold';
 import * as SplashScreen from 'expo-splash-screen';
 import { track, trackAppOpen } from '@/utils/analytics';
+import UpdateBanner from '@/components/UpdateBanner';
 
 const UTHMANIC_FONT_ASSET = require('@/assets/fonts/UthmanicHafs.ttf');
 const LPMQ_FONT_ASSET = require('@/assets/fonts/LPMQ-IsepMisbah.ttf');
@@ -107,6 +108,9 @@ function RootLayoutContent() {
         <Stack.Screen name="admin" />
         <Stack.Screen name="+not-found" />
       </Stack>
+      {/* Pemberitahuan update hanya di APK/native pada beranda;
+          web/PWA update otomatis sehingga tidak perlu banner. */}
+      {Platform.OS !== 'web' && pathname === '/' ? <UpdateBanner /> : null}
       <StatusBar style={theme === 'dark' ? 'light' : 'dark'} />
     </>
   );
