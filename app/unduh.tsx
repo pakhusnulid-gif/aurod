@@ -20,11 +20,12 @@ import { colors, spacing, borderRadius } from '@/constants/theme';
 import { track } from '@/utils/analytics';
 
 // GANTI konstanta ini setiap rilis APK baru (tag GitHub Release repo
-// pakhusnulid-gif/aurod, aset bernama aurod.apk).
+// pakhusnulid-gif/aurod; nama aset mengikuti file yang diunggah).
+export const APK_FILE_NAME = 'aurod-v1.0.2.apk';
 export const APK_DOWNLOAD_URL =
-  'https://github.com/pakhusnulid-gif/aurod/releases/download/v1.0.0/aurod.apk';
-export const APK_VERSION = '1.0.0';
-export const APK_SIZE_LABEL = '93 MB';
+  'https://github.com/pakhusnulid-gif/aurod/releases/download/v1.0.2/aurod-v1.0.2.apk';
+export const APK_VERSION = '1.0.2';
+export const APK_SIZE_LABEL = '89,3 MB';
 export const UNDUH_URL = 'https://aurod-annidhomiyyah.web.id/unduh';
 
 // Matriks QR menuju UNDUH_URL (dibuat sekali, tanpa dependensi runtime).
@@ -118,7 +119,7 @@ export default function UnduhScreen() {
     if (Platform.OS === 'web' && typeof document !== 'undefined') {
       const a = document.createElement('a');
       a.href = APK_DOWNLOAD_URL;
-      a.download = 'aurod.apk';
+      a.download = APK_FILE_NAME;
       a.rel = 'noopener';
       document.body.appendChild(a);
       a.click();
@@ -163,7 +164,7 @@ export default function UnduhScreen() {
               </Text>
             </TouchableOpacity>
             <Text style={[styles.meta, { color: themeColors.heroSubtext }]}>
-              Versi {APK_VERSION} · {APK_SIZE_LABEL} · Android · aurod.apk
+              Versi {APK_VERSION} · {APK_SIZE_LABEL} · Android · {APK_FILE_NAME}
             </Text>
           </LinearGradient>
 
