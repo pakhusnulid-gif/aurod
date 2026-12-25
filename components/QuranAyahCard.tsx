@@ -5,7 +5,6 @@ import {
   StyleSheet,
   TouchableOpacity,
   Pressable,
-  type LayoutChangeEvent,
 } from 'react-native';
 import { MoreVertical } from 'lucide-react-native';
 import { AyahMarker } from '@/components/AyahMarker';
@@ -18,14 +17,12 @@ interface QuranAyahCardProps {
   ayah: QuranAyah;
   bookmarked?: boolean;
   onOpenActions?: (ayah: QuranAyah) => void;
-  onLayout?: (event: LayoutChangeEvent) => void;
 }
 
 export const QuranAyahCard: React.FC<QuranAyahCardProps> = React.memo(function QuranAyahCard({
   ayah,
   bookmarked = false,
   onOpenActions,
-  onLayout,
 }) {
   const handleOpenActions = onOpenActions ? () => onOpenActions(ayah) : undefined;
   const { theme, fontSize, arabicFont, showTranslation, showLatin } = useTheme();
@@ -45,7 +42,6 @@ export const QuranAyahCard: React.FC<QuranAyahCardProps> = React.memo(function Q
 
   return (
     <View
-      onLayout={onLayout}
       style={[
         styles.container,
         {

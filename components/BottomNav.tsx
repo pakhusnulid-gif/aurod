@@ -25,14 +25,12 @@ interface NavItem {
   label: string;
   a11yLabel: string;
   route: '/' | '/quran' | '/yasin' | '/aurod';
-  /** Ikon webp berwarna — bila ada, didahulukan atas `Icon`. */
-  image?: ImageSourcePropType;
-  /** Ikon lucide cadangan bila tidak ada `image`. */
-  Icon?: React.ComponentType<{ size?: number; color?: string; strokeWidth?: number }>;
+  /** Ikon webp berwarna. */
+  image: ImageSourcePropType;
 }
 
-// Label pendek agar muat di layar 320px. Tab webp tidak bisa di-tint seperti
-// lucide, jadi keadaan tidak aktif dibedakan dengan opacity.
+// Label pendek agar muat di layar 320px. Tab webp tidak bisa di-tint,
+// jadi keadaan tidak aktif dibedakan dengan opacity.
 const NAV_ITEMS: NavItem[] = [
   { key: 'home', label: 'Beranda', a11yLabel: 'Beranda', route: '/', image: HOME_ICON },
   { key: 'quran', label: "Al-Qur'an", a11yLabel: "Al-Qur'an", route: '/quran', image: QURAN_ICON },
@@ -81,16 +79,12 @@ export function BottomNav({ active = null }: BottomNavProps) {
                 isActive && { backgroundColor: themeColors.calloutBg },
               ]}
             >
-              {item.image ? (
-                <Image
-                  source={item.image}
-                  style={[styles.tabImage, !isActive && styles.tabImageInactive]}
-                  resizeMode="cover"
-                  accessibilityLabel=""
-                />
-              ) : item.Icon ? (
-                <item.Icon color={tint} size={22} strokeWidth={isActive ? 2.2 : 1.8} />
-              ) : null}
+              <Image
+                source={item.image}
+                style={[styles.tabImage, !isActive && styles.tabImageInactive]}
+                resizeMode="cover"
+                accessibilityLabel=""
+              />
             </View>
             <Text
               style={[styles.label, { color: tint }, isActive && styles.labelActive]}

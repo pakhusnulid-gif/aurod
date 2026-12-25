@@ -61,16 +61,13 @@ function detectEnvironment(): {
 }
 
 export function usePwaInstall() {
-  const [env, setEnv] = useState(detectEnvironment);
+  const [env] = useState(detectEnvironment);
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [modalVisible, setModalVisible] = useState(false);
   const [justInstalled, setJustInstalled] = useState(false);
 
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof window === 'undefined') return;
-
-    const currentEnv = detectEnvironment();
-    setEnv(currentEnv);
 
     if (window.__deferredPwaPrompt) {
       setDeferredPrompt(window.__deferredPwaPrompt);
@@ -97,7 +94,7 @@ export function usePwaInstall() {
     let timer: ReturnType<typeof setTimeout> | null = null;
     let isMounted = true;
 
-    if (!currentEnv.isStandalone) {
+    if (!env.isStandalone) {
       Promise.all([
         AsyncStorage.getItem(NEVER_SHOW_KEY).catch(() => null),
         AsyncStorage.getItem(DISMISSED_UNTIL_KEY).catch(() => null),
@@ -119,7 +116,7 @@ export function usePwaInstall() {
       window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
       window.removeEventListener('appinstalled', handleAppInstalled);
     };
-  }, []);
+  }, [env]);
 
   const openModal = useCallback(() => {
     setModalVisible(true);
@@ -171,22 +168,9 @@ export function usePwaInstall() {
         return true;
       }
     } catch {
-      // Fallback below
+      // Clipboard ditolak (mis. konteks tidak aman): laporkan gagal.
     }
-
-    try {
-      const textarea = document.createElement('textarea');
-      textarea.value = url;
-      textarea.style.position = 'fixed';
-      textarea.style.opacity = '0';
-      document.body.appendChild(textarea);
-      textarea.select();
-      const copied = document.execCommand('copy');
-      document.body.removeChild(textarea);
-      return copied;
-    } catch {
-      return false;
-    }
+    return false;
   }, []);
 
   return {

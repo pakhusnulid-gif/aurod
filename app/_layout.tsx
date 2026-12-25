@@ -4,7 +4,6 @@ import Head from 'expo-router/head';
 import { StatusBar } from 'expo-status-bar';
 import { Platform, View, Text, Image } from 'react-native';
 import { Asset } from 'expo-asset';
-import { useFrameworkReady } from '@/hooks/useFrameworkReady';
 import { ThemeProvider, useTheme } from '@/contexts/ThemeContext';
 import { colors } from '@/constants/theme';
 // Impor dalam per-face: impor dari root paket menarik semua varian font
@@ -93,29 +92,8 @@ function RootLayoutContent() {
     <>
       <Head>
         <title>Aurod An-Nidhomiyyah</title>
-        <meta
-          name="description"
-          content="Jadwal Sholat, Al-Qur'an Per Halaman, Yasin Fadhilah, Tahlil dan Doa, serta Maulid 5 kitab dalam satu aplikasi Aurod An-Nidhomiyyah."
-        />
       </Head>
-      <Stack screenOptions={{ headerShown: false }}>
-        <Stack.Screen name="index" />
-        <Stack.Screen name="quran/index" />
-        <Stack.Screen name="quran/[surah]" />
-        <Stack.Screen name="quran/juz/[juz]" />
-        <Stack.Screen name="quran/page/[page]" />
-        <Stack.Screen name="yasin" />
-        <Stack.Screen name="aurod" />
-        <Stack.Screen name="tawassul" />
-        <Stack.Screen name="tahlil" />
-        <Stack.Screen name="sholawat-fatih" />
-        <Stack.Screen name="maulid/index" />
-        <Stack.Screen name="maulid/[kitab]/index" />
-        <Stack.Screen name="maulid/[kitab]/[fasal]" />
-        <Stack.Screen name="unduh" />
-        <Stack.Screen name="admin" />
-        <Stack.Screen name="+not-found" />
-      </Stack>
+      <Stack screenOptions={{ headerShown: false }} />
       {/* Pemberitahuan update hanya di APK/native pada beranda;
           web/PWA update otomatis sehingga tidak perlu banner. */}
       {Platform.OS !== 'web' && pathname === '/' ? <UpdateBanner /> : null}
@@ -125,7 +103,6 @@ function RootLayoutContent() {
 }
 
 export default function RootLayout() {
-  useFrameworkReady();
   const [fontTimedOut, setFontTimedOut] = useState(false);
   const [uthmanicReady, setUthmanicReady] = useState(Platform.OS !== 'web');
 
@@ -243,46 +220,6 @@ export default function RootLayout() {
         registerServiceWorker();
       } else {
         window.addEventListener('load', registerServiceWorker);
-      }
-
-      ensureHeadTag('link[rel="manifest"]', () => {
-        const link = document.createElement('link');
-        link.rel = 'manifest';
-        link.href = '/manifest.json';
-        return link;
-      });
-
-      ensureHeadTag('link[rel="apple-touch-icon"]', () => {
-        const touchIcon = document.createElement('link');
-        touchIcon.rel = 'apple-touch-icon';
-        touchIcon.href = '/icon-192.png';
-        return touchIcon;
-      });
-
-      ensureHeadTag('meta[name="apple-mobile-web-app-capable"]', () => {
-        const metaApple = document.createElement('meta');
-        metaApple.name = 'apple-mobile-web-app-capable';
-        metaApple.content = 'yes';
-        return metaApple;
-      });
-
-      ensureHeadTag('meta[name="apple-mobile-web-app-title"]', () => {
-        const metaTitle = document.createElement('meta');
-        metaTitle.name = 'apple-mobile-web-app-title';
-        metaTitle.content = 'Aurod';
-        return metaTitle;
-      });
-
-      ensureHeadTag('meta[name="mobile-web-app-capable"]', () => {
-        const metaMobile = document.createElement('meta');
-        metaMobile.name = 'mobile-web-app-capable';
-        metaMobile.content = 'yes';
-        return metaMobile;
-      });
-
-      const metaViewport = document.querySelector('meta[name="viewport"]');
-      if (metaViewport) {
-        metaViewport.setAttribute('content', 'width=device-width, initial-scale=1.0, viewport-fit=cover');
       }
 
       document.body.style.overscrollBehaviorY = 'contain';

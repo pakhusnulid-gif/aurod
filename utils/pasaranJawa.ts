@@ -19,7 +19,7 @@ export function getPasaran(date: Date): PasaranType {
   return PASARAN_CYCLE[normalizedIndex];
 }
 
-export function getIndonesianDayName(date: Date): string {
+function getIndonesianDayName(date: Date): string {
   const days = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
   return days[date.getDay()];
 }
